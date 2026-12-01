@@ -53,6 +53,7 @@ generated public catalog-skill installations remain local and ignored.
 3. **Response Style Preference:** Prefer single-view answers; if possible, keep responses short enough to fit on one page.
 4. **Fixtures Are Not Source of Truth:** Treat test fixtures as stable sample material for testing only. Do not infer or enforce behavior from exact fixture numbers when those numbers only reflect a sampled snapshot of the live dataset.
 5. **User-Managed Commits:** Do not stage or commit changes. The user handles Git staging and commits unless they explicitly ask the agent to perform a specific Git action.
+6. **No Infrastructure Internals:** Never write server IP addresses, origin hostnames, private ports, credentials, or similar infrastructure internals into tracked files (specs, docs, AGENTS.md, code comments). Refer to hosts by SSH alias (for example `exodata-vps`) or public domain instead.
 
 ## Behavioral Guidelines
 

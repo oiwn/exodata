@@ -4,7 +4,7 @@ Current focus: [0017-hostinger-nixos-deployment](tasks/0017-hostinger-nixos-depl
 
 ## catchup
 
-- Live on the NixOS VPS (194.113.64.241): Ferron + LE certificates behind the Cloudflare proxy (Full strict). MCP is at `mcp.exodata.space` (`/mcp` returns 308). DO is still up.
+- Live on the NixOS VPS (`ssh exodata-vps`): Ferron + LE certificates behind the Cloudflare proxy (Full strict). MCP is at `mcp.exodata.space` (`/mcp` returns 308). DO is still up.
 - CI `nixos.yml` runs on `v*` tags or by hand and pushes to Cachix; it never deploys. Deploy: `just nix-deploy <rev>`. Data: `just nix-upload-data` / `nix-upload-descriptions`. Secrets: `just nix-push-secrets`.
 - Step 7 is deployed: Alloy sends host metrics and journal logs to Grafana Cloud (no errors). The Ferron log has no IPs or query strings. MCP `mcp_tool_call` events are verified.
 - Never evaluate with `path:.`. The agent must not read `*.env` files.
