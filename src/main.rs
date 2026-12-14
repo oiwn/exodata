@@ -203,41 +203,9 @@ async fn start_server() {
 
     // Prewarm default table cache entries before serving any requests.
     let prewarm_started = Instant::now();
-    server_tables::get_stellarhosts_data_cached(
-        &api_state.stellarhosts_df,
-        &api_state.table_cache,
-        server_tables::TableQuery {
-            page: 1,
-            limit: 50,
-            sort_by: None,
-            order: None,
-            selected_columns: None,
-            filter: None,
-        },
-    )
-    .await
-    .unwrap_or_else(|e| {
-        panic!(
-            "Startup prewarm failed for stellarhosts default page: {}",
-            e
-        )
-    });
-    server_tables::get_exoplanets_data_cached(
-        &api_state.exoplanets_df,
-        &api_state.table_cache,
-        server_tables::TableQuery {
-            page: 1,
-            limit: 50,
-            sort_by: None,
-            order: None,
-            selected_columns: None,
-            filter: None,
-        },
-    )
-    .await
-    .unwrap_or_else(|e| {
-        panic!("Startup prewarm failed for exoplanets default page: {}", e)
-    });
+    server_tables::prewarm_default_pages(&api_state)
+        .await
+        .unwrap_or_else(|e| panic!("Startup prewarm failed for {e}"));
     tracing::info!(
         "table cache prewarm complete in {:?}",
         prewarm_started.elapsed()

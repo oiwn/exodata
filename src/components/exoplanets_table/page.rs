@@ -20,7 +20,7 @@ use leptos_router::hooks::{use_navigate, use_query_map};
 use leptos_router::lazy_route;
 
 const EXOPLANETS_BASE_PATH: &str = "/exoplanets";
-const DEFAULT_EXOPLANETS_COLUMNS: [&str; 8] = [
+pub const DEFAULT_EXOPLANETS_COLUMNS: [&str; 8] = [
     "pl_name",
     "hostname",
     "discoverymethod",

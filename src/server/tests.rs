@@ -10,16 +10,19 @@ mod tests {
         http::{Request, StatusCode, header},
         middleware,
     };
+    use exo_types::metadata::ColumnMetadata;
     use polars::prelude::*;
     use serde_json::Value;
     use tower::ServiceExt;
 
     use crate::server::cache::{
-        build_host_detail_cache, build_insight_cache, build_table_cache,
+        TableKind, build_host_detail_cache, build_insight_cache,
+        build_table_cache, normalize_table_cache_key,
     };
     use crate::server::data::tables::{
         TableQuery, get_exoplanets_data, get_exoplanets_data_cached,
         get_exoplanets_website_data, get_exoplanets_website_data_cached,
+        prewarm_default_pages,
     };
     use crate::server::functions::DataStats;
     use crate::server::handlers::{
@@ -211,6 +214,81 @@ mod tests {
             insight_cache: build_insight_cache(16),
             host_descriptions: Arc::new(HashMap::new()),
         }
+    }
+
+    fn column_metadata(names: &[&str]) -> HashMap<String, ColumnMetadata> {
+        names
+            .iter()
+            .map(|name| {
+                (
+                    (*name).to_string(),
+                    ColumnMetadata {
+                        name: (*name).to_string(),
+                        description: None,
+                        unit: None,
+                        datatype: "double".to_string(),
+                    },
+                )
+            })
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn prewarm_fills_the_keys_the_table_pages_request() {
+        let mut state = create_test_state();
+        state.exoplanets_df = Arc::new(date_sort_data());
+        state.stellarhosts_metadata = Arc::new(column_metadata(&[
+            "hostname",
+            "sy_dist",
+            "st_teff",
+            "st_tefferr1",
+            "st_tefferr2",
+            "st_tefflim",
+            "st_mass",
+            "sy_pnum",
+        ]));
+        state.exoplanets_metadata = Arc::new(column_metadata(&[
+            "pl_name",
+            "hostname",
+            "discoverymethod",
+            "disc_year",
+            "pl_orbper",
+            "pl_rade",
+            "pl_radeerr1",
+            "pl_bmasse",
+            "rowupdate",
+        ]));
+
+        prewarm_default_pages(&state).await.unwrap();
+
+        // What each page sends on a first visit: sort, order, and columns.
+        let page_key = |table, sort: Option<&str>, order: &str, columns: &str| {
+            normalize_table_cache_key(
+                table,
+                1,
+                50,
+                sort.map(str::to_string),
+                Some(order.to_string()),
+                Some(columns.split(',').map(str::to_string).collect()),
+                None,
+            )
+        };
+        let hosts = page_key(
+            TableKind::StellarHosts,
+            None,
+            "asc",
+            "hostname,sy_dist,st_teff,st_mass,sy_pnum,\
+             st_tefferr1,st_tefferr2,st_tefflim",
+        );
+        let planets = page_key(
+            TableKind::ExoplanetsWebsite,
+            Some("rowupdate"),
+            "desc",
+            "pl_name,hostname,discoverymethod,disc_year,pl_orbper,pl_rade,\
+             pl_bmasse,rowupdate,pl_radeerr1",
+        );
+        assert!(state.table_cache.get(&hosts).await.is_some());
+        assert!(state.table_cache.get(&planets).await.is_some());
     }
 
     fn create_test_app() -> Router {

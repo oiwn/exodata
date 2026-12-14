@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-03 — Quick wins: prewarm, wasm caching, page load, error page
+
+- Startup now prewarms the exact default `/stellarhosts` and `/exoplanets` page queries, so first visits hit the cache; hashed `/pkg` caching was evaluated and deferred because the cargo-leptos split loader keeps its name across builds.
+- Task `6p5k`; source: #27, #36, #69, #87
+
 ## 2026-10-08 — e2e discovery year heading
 
 - Fix the date-sort E2E test to locate the abbreviated Discovery year heading while preserving scientific sort keys.

@@ -1,7 +1,14 @@
+use std::collections::HashMap;
+
 use super::rows::dataframe_to_json;
+use crate::components::exoplanets_table::DEFAULT_EXOPLANETS_COLUMNS;
+use crate::components::stellarhosts_table::DEFAULT_STELLARHOSTS_COLUMNS;
 use crate::server::cache::{
     TableCache, TableCacheValue, TableKind, normalize_table_cache_key,
 };
+use crate::server::handlers::ApiState;
+use crate::table::build_column_model;
+use exo_types::metadata::ColumnMetadata;
 use polars::prelude::*;
 
 /// Result type for table data operations.
@@ -24,6 +31,55 @@ pub struct TableQuery {
 
 pub fn normalize_table_page(page: usize) -> usize {
     if page == 0 { 1 } else { page }
+}
+
+/// The query a website table page sends on a plain first visit.
+fn default_page_query(
+    metadata: &HashMap<String, ColumnMetadata>,
+    default_columns: &[&str],
+) -> TableQuery {
+    let all_columns: Vec<String> = metadata.keys().cloned().collect();
+    let selected: Vec<String> =
+        default_columns.iter().map(|c| (*c).to_string()).collect();
+
+    TableQuery {
+        page: 1,
+        limit: 50,
+        sort_by: None,
+        order: None,
+        selected_columns: Some(
+            build_column_model(&all_columns, &selected).fetch_columns,
+        ),
+        filter: None,
+    }
+}
+
+/// Fill the cache entries used by the default `/stellarhosts` and
+/// `/exoplanets` pages.
+pub async fn prewarm_default_pages(state: &ApiState) -> Result<(), String> {
+    get_stellarhosts_data_cached(
+        &state.stellarhosts_df,
+        &state.table_cache,
+        default_page_query(
+            &state.stellarhosts_metadata,
+            &DEFAULT_STELLARHOSTS_COLUMNS,
+        ),
+    )
+    .await
+    .map_err(|e| format!("stellarhosts default page: {e}"))?;
+
+    get_exoplanets_website_data_cached(
+        &state.exoplanets_df,
+        &state.table_cache,
+        default_page_query(
+            &state.exoplanets_metadata,
+            &DEFAULT_EXOPLANETS_COLUMNS,
+        ),
+    )
+    .await
+    .map_err(|e| format!("exoplanets default page: {e}"))?;
+
+    Ok(())
 }
 
 /// Generic table data query with shared pagination/sort/select logic.

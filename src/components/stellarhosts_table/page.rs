@@ -20,7 +20,7 @@ use leptos_router::hooks::{use_navigate, use_query_map};
 use leptos_router::lazy_route;
 
 const STELLARHOSTS_BASE_PATH: &str = "/stellarhosts";
-const DEFAULT_STELLARHOSTS_COLUMNS: [&str; 5] =
+pub const DEFAULT_STELLARHOSTS_COLUMNS: [&str; 5] =
     ["hostname", "sy_dist", "st_teff", "st_mass", "sy_pnum"];
 
 fn navigate_stellarhosts(
