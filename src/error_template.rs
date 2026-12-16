@@ -101,7 +101,7 @@ pub fn ErrorTemplate(
     view! {
         <Title text=title_with_site(&error_title)/>
         <Meta name="robots" content="noindex"/>
-        <div class="min-h-[calc(100vh-8rem)] bg-[radial-gradient(circle_at_top,_rgba(129,140,248,0.18),_transparent_35%),linear-gradient(180deg,_#040816_0%,_#070b1d_100%)]">
+        <div class="min-h-[calc(100vh-8rem)]">
             <div class="mx-auto flex max-w-7xl flex-col gap-8 px-6 py-10 lg:px-8 lg:py-14">
                 <A
                     href=overview_href.clone()

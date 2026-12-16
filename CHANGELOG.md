@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 — AI-fancy backdrop and hero effects
+
+- Added a global layered backdrop (grid, voronoi, grain, scroll parallax) and an animated homepage hero (orbit figure, glitch/glow title, typewriter, catalog data stream, section reveal), all CSS-only and disabled under reduced motion.
+- Task `5hsj`; source: specs/tracks/ui-improvements.md
+
 ## 2026-12-03 — Quick wins: prewarm, wasm caching, page load, error page
 
 - Startup now prewarms the exact default `/stellarhosts` and `/exoplanets` page queries, so first visits hit the cache; hashed `/pkg` caching was evaluated and deferred because the cargo-leptos split loader keeps its name across builds.

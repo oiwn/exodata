@@ -1,5 +1,5 @@
 .docs-page {
-  @apply min-h-screen bg-slate-950;
+  @apply min-h-screen;
 }
 
 .docs-page__container {

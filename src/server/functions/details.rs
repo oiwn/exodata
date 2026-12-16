@@ -38,7 +38,13 @@ pub async fn get_stellar_host_detail(
     )
     .await;
     match result {
-        Ok((detail, metadata)) => {
+        Ok((mut detail, metadata)) => {
+            detail.system.highlights = state
+                .highlights
+                .host(&hostname)
+                .into_iter()
+                .map(Into::into)
+                .collect();
             Ok(Some(StellarHostDetail { metadata, ..detail }))
         }
         Err(details::DetailLookupError::NotFound(_)) => Ok(None),
@@ -57,11 +63,14 @@ pub async fn get_planets_for_host(
     tracing::info!("get_planets_for_host called: hostname={hostname}");
     let state = expect_context::<ApiState>();
 
-    let (planets, columns, metadata) = details::get_planets_by_hostname(
-        &state.exoplanets_df,
-        &state.exoplanets_metadata,
-        &hostname,
-    )
+    let df = state.exoplanets_df.clone();
+    let metadata = state.exoplanets_metadata.clone();
+    let lookup_host = hostname.clone();
+    let (planets, columns, metadata) = tokio::task::spawn_blocking(move || {
+        details::get_planets_by_hostname(&df, &metadata, &lookup_host)
+    })
+    .await
+    .map_err(|e| -> ServerFnError { ServerFnError::ServerError(e.to_string()) })?
     .map_err(|e: String| -> ServerFnError {
         tracing::error!("get_planets_for_host error: {e}");
         ServerFnError::ServerError(e)
@@ -83,11 +92,17 @@ pub async fn get_exoplanet_detail(
     tracing::info!("get_exoplanet_detail called: pl_name={pl_name}");
     let state = expect_context::<ApiState>();
 
-    let (records, metadata) = match details::get_exoplanet_by_name(
-        &state.exoplanets_df,
-        &state.exoplanets_metadata,
-        &pl_name,
-    ) {
+    let df = state.exoplanets_df.clone();
+    let metadata = state.exoplanets_metadata.clone();
+    let lookup_name = pl_name.clone();
+    let lookup = tokio::task::spawn_blocking(move || {
+        details::get_exoplanet_by_name(&df, &metadata, &lookup_name)
+    })
+    .await
+    .map_err(|e| -> ServerFnError {
+        ServerFnError::ServerError(e.to_string())
+    })?;
+    let (records, metadata) = match lookup {
         Ok(detail) => detail,
         Err(details::DetailLookupError::NotFound(_)) => return Ok(None),
         Err(error) => {
@@ -96,8 +111,13 @@ pub async fn get_exoplanet_detail(
         }
     };
 
-    let canonical =
+    let mut canonical =
         exoplanet_canonical::build_canonical_exoplanet(&records, &metadata);
+    exoplanet_canonical::attach_highlights(
+        &mut canonical,
+        &state.highlights,
+        &pl_name,
+    );
 
     Ok(Some(ExoplanetDetail {
         selected_record_index: exo_core::selection::exoplanet_record_index(

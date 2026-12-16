@@ -110,6 +110,7 @@ pub async fn get_stellar_host_detail_cached(
                 .map(into_stable_value_summary),
             distance: canonical.system.distance.map(into_numeric_field_summary),
             parallax: canonical.system.parallax.map(into_numeric_field_summary),
+            highlights: Vec::new(),
         },
         star: crate::server::functions::HostStarSummary {
             spectype: canonical.star.spectype.map(into_categorical_field_summary),

@@ -1,5 +1,5 @@
 .stellarhost-detail-page {
-  @apply min-h-screen bg-[linear-gradient(180deg,_#020617_0%,_#0f172a_45%,_#111827_100%)];
+  @apply min-h-screen;
 }
 
 .stellarhost-detail-page__container {
@@ -179,6 +179,22 @@
 
 .host-detail-section__source {
   @apply text-slate-300;
+}
+
+.host-highlights {
+  @apply rounded-[1.5rem] border border-amber-200/15 bg-slate-950/60 px-5 py-5 shadow-lg shadow-slate-950/30;
+}
+
+.host-highlights__title {
+  @apply text-xs uppercase tracking-[0.18em] text-amber-300;
+}
+
+.host-highlights__list {
+  @apply mt-3 grid gap-2 text-sm text-slate-300 md:grid-cols-2;
+}
+
+.host-highlights__item {
+  @apply rounded-xl border border-white/5 bg-white/4 px-3 py-2;
 }
 
 .host-detail-summary-grid {
@@ -373,7 +389,7 @@
   @apply max-w-3xl text-base leading-relaxed text-slate-300;
 }
 
-.host-description__prose h1 {
+.host-description__prose h2 {
   @apply mb-4 text-xl font-semibold tracking-tight text-white;
 }
 

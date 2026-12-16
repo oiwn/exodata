@@ -54,59 +54,6 @@ copy-descriptions $variant:
   printf 'Copied %s descriptions and matching metadata. Restart the website to load them.\n' "${#articles[@]}"
 
 # =============================================================================
-# Ansible Deployment Commands
-# =============================================================================
-# Load environment variables from .env file in ansible directory
-set dotenv-load
-set dotenv-path := "infrastructure/ansible/.env"
-
-# Ansible working directory
-ansible_dir := "infrastructure/ansible"
-
-# Common ansible args (pass droplet_ip from environment)
-ansible_args := "-e droplet_ip=$DROPLET_IP"
-
-# Test SSH connection to server
-ansible-ping:
-  cd {{ansible_dir}} && ansible all {{ansible_args}} -m ping
-
-# Full server setup (idempotent)
-ansible-setup:
-  cd {{ansible_dir}} && ansible-playbook {{ansible_args}} playbooks/setup.yml
-
-# Deploy latest Docker image
-ansible-deploy:
-  cd {{ansible_dir}} && ansible-playbook {{ansible_args}} playbooks/deploy.yml
-
-# Setup SSL certificate
-ansible-ssl:
-  cd {{ansible_dir}} && ansible-playbook {{ansible_args}} playbooks/ssl.yml
-
-# Upload Parquet data and metadata TOML files
-ansible-upload-data:
-  cd {{ansible_dir}} && ansible-playbook {{ansible_args}} playbooks/upload-data.yml
-
-# Upload generated stellar-host descriptions (description.md files only)
-ansible-upload-descriptions:
-  cd {{ansible_dir}} && ansible-playbook {{ansible_args}} playbooks/upload-descriptions.yml
-
-# Check server status (docker + nginx)
-ansible-status:
-  cd {{ansible_dir}} && ansible all {{ansible_args}} -m shell -a "docker ps && echo '---' && systemctl status nginx --no-pager"
-
-# View application logs
-ansible-logs:
-  cd {{ansible_dir}} && ansible all {{ansible_args}} -m shell -a "docker logs --tail 100 exodata"
-
-# SSH into server
-ansible-ssh:
-  ssh root@$DROPLET_IP
-
-# Run arbitrary ansible command
-ansible-run cmd:
-  cd {{ansible_dir}} && ansible all {{ansible_args}} -m shell -a "{{cmd}}"
-
-# =============================================================================
 # NixOS (exodata-vps)
 # =============================================================================
 nix_host := "root@exodata-vps"

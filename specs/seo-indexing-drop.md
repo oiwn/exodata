@@ -68,6 +68,13 @@ The generated stellar-host prose is not the cause. Host pages are the richest pa
 
 Order: R2 and R3 are small and stop further churn, so do them first. R1 is the main recovery lever and needs a content decision.
 
+**Status (2026-12-16, not yet deployed):**
+
+- **R2, R3 done** in `pz6p`: data-based `lastmod`, 301 for over-encoded segments.
+- **R1 done (first step)** in `itiy`: computed highlights on planet and host pages, alongside the host prose. **Decision pending** after reviewing real pages: replace the formulaic host prose, or add planet prose.
+- **R4 done (noindex part)** in `itiy`: locale detail pages are `noindex`. The language switcher still links to them; making those links non-crawlable is open.
+- **R5 done** in `itiy`.
+
 ## Verification
 
 - R2: `curl /sitemap-exoplanets-1.xml` shows per-record dates that do not change across a service restart.

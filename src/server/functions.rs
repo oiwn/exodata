@@ -37,6 +37,8 @@ pub struct DataStats {
     pub detection_sources: Vec<(String, usize)>,
     pub discovery_years: Vec<(String, usize)>,
     pub orbital_period_buckets: Vec<(String, usize)>,
+    pub data_updated: Option<String>,
+    pub recent_planets: Vec<(String, String)>,
 }
 
 /// Server function to fetch precomputed overview statistics.
@@ -104,6 +106,8 @@ pub struct ExoplanetCanonicalSummary {
     pub mass: Option<NumericFieldSummary>,
     pub density: Option<NumericFieldSummary>,
     pub equilibrium_temperature: Option<NumericFieldSummary>,
+    #[serde(default)]
+    pub highlights: Vec<PlanetHighlight>,
 }
 
 #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
@@ -119,6 +123,126 @@ pub struct HostSystemSummary {
     pub moon_count: Option<StableValueSummary>,
     pub distance: Option<NumericFieldSummary>,
     pub parallax: Option<NumericFieldSummary>,
+    #[serde(default)]
+    pub highlights: Vec<HostHighlight>,
+}
+
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Deserialize, serde::Serialize,
+)]
+pub enum HighlightMetric {
+    Radius,
+    Mass,
+    OrbitalPeriod,
+    EquilibriumTemperature,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+pub enum PlanetHighlight {
+    RankInSystem {
+        metric: HighlightMetric,
+        rank: usize,
+        of: usize,
+    },
+    CatalogPercentile {
+        metric: HighlightMetric,
+        percentile: u8,
+    },
+    DiscoveryCohort {
+        method: String,
+        year: i32,
+        count: usize,
+    },
+    SizeClass {
+        class: String,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+pub enum HostHighlight {
+    PlanetCountRank {
+        planets: usize,
+        hosts_with_at_least: usize,
+    },
+    DistancePercentile {
+        percentile: u8,
+    },
+    TemperaturePercentile {
+        percentile: u8,
+    },
+}
+
+#[cfg(feature = "ssr")]
+impl From<exo_core::highlights::Metric> for HighlightMetric {
+    fn from(metric: exo_core::highlights::Metric) -> Self {
+        match metric {
+            exo_core::highlights::Metric::Radius => Self::Radius,
+            exo_core::highlights::Metric::Mass => Self::Mass,
+            exo_core::highlights::Metric::OrbitalPeriod => Self::OrbitalPeriod,
+            exo_core::highlights::Metric::EquilibriumTemperature => {
+                Self::EquilibriumTemperature
+            }
+        }
+    }
+}
+
+#[cfg(feature = "ssr")]
+impl From<exo_core::highlights::PlanetHighlight> for PlanetHighlight {
+    fn from(highlight: exo_core::highlights::PlanetHighlight) -> Self {
+        match highlight {
+            exo_core::highlights::PlanetHighlight::RankInSystem {
+                metric,
+                rank,
+                of,
+            } => Self::RankInSystem {
+                metric: metric.into(),
+                rank,
+                of,
+            },
+            exo_core::highlights::PlanetHighlight::CatalogPercentile {
+                metric,
+                percentile,
+            } => Self::CatalogPercentile {
+                metric: metric.into(),
+                percentile,
+            },
+            exo_core::highlights::PlanetHighlight::DiscoveryCohort {
+                method,
+                year,
+                count,
+            } => Self::DiscoveryCohort {
+                method,
+                year,
+                count,
+            },
+            exo_core::highlights::PlanetHighlight::SizeClass { class } => {
+                Self::SizeClass {
+                    class: class.to_string(),
+                }
+            }
+        }
+    }
+}
+
+#[cfg(feature = "ssr")]
+impl From<exo_core::highlights::HostHighlight> for HostHighlight {
+    fn from(highlight: exo_core::highlights::HostHighlight) -> Self {
+        match highlight {
+            exo_core::highlights::HostHighlight::PlanetCountRank {
+                planets,
+                hosts_with_at_least,
+            } => Self::PlanetCountRank {
+                planets,
+                hosts_with_at_least,
+            },
+            exo_core::highlights::HostHighlight::DistancePercentile {
+                percentile,
+            } => Self::DistancePercentile { percentile },
+            exo_core::highlights::HostHighlight::TemperaturePercentile {
+                percentile,
+            } => Self::TemperaturePercentile { percentile },
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default, serde::Deserialize, serde::Serialize)]

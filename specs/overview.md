@@ -110,7 +110,7 @@ Public and technical documentation:
 - [docs/api.md](../docs/api.md) - REST API usage, SQL, response formats, exports
 - [docs/cli.md](../docs/cli.md) - public CLI usage
 - [docs/mcp.md](../docs/mcp.md) - hosted MCP tools and client configuration
-- [DEPLOY.md](../DEPLOY.md) - Docker, Ansible, and runtime deployment
+- [DEPLOY.md](../DEPLOY.md) - NixOS deployment, data uploads, secrets, and rollback
 
 Implementation specifications:
 
@@ -172,17 +172,18 @@ Serde is temporarily pinned to `1.0.228` because VOTable `0.7.0` imports that re
 
 ## Deployment
 
-Production deployment uses Docker images built by GitHub Actions and deployed to a DigitalOcean droplet with Ansible.
+Production runs on a NixOS VPS (SSH alias `exodata-vps`) declared in `infrastructure/nix/`. CI (`nixos.yml`) builds `v*` tags into Cachix and never deploys. Docker, Ansible, and OpenTofu were removed.
 
 Common commands:
 
 ```bash
-just ansible-deploy
-just ansible-status
-just ansible-logs
+just nix-deploy <rev>
+just nix-upload-data
+just nix-push-secrets
+just nix-rollback
 ```
 
-See [DEPLOY.md](../DEPLOY.md) for the full deployment guide. Planned direction (release tarball + systemd, Ferron, MCP subdomain, monitoring) is in [infrastructure.md](infrastructure.md).
+See [DEPLOY.md](../DEPLOY.md) for the full deployment guide and [infrastructure.md](infrastructure.md) for the host layout and monitoring.
 
 ## Publishing Notes
 

@@ -13,6 +13,7 @@ use axum::{
     response::{IntoResponse, Json},
     routing::get,
 };
+use exo_core::highlights::HighlightIndex;
 use exo_types::metadata::ColumnMetadata;
 use polars::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -36,6 +37,7 @@ pub struct ApiState {
     pub stellarhosts_metadata: Arc<HashMap<String, ColumnMetadata>>,
     pub exoplanets_metadata: Arc<HashMap<String, ColumnMetadata>>,
     pub overview_stats: Arc<DataStats>,
+    pub highlights: Arc<HighlightIndex>,
     pub table_cache: TableCache,
     pub host_detail_cache: HostDetailCache,
     pub insight_cache: InsightCache,
@@ -689,39 +691,62 @@ pub struct SitemapSet {
     pub entity_sitemaps: BTreeMap<String, String>,
 }
 
+struct SitemapEntry {
+    loc: String,
+    lastmod: Option<String>,
+}
+
+struct SitemapDocument {
+    filename: String,
+    xml: String,
+    lastmod: Option<String>,
+}
+
 pub fn build_sitemaps(
     site_url: &str,
-    build_date: &str,
     stellarhosts_df: &DataFrame,
     exoplanets_df: &DataFrame,
 ) -> Result<SitemapSet, String> {
     let site_url = site_url.trim_end_matches('/');
 
-    let static_urls = build_static_urls(site_url);
-    let stellarhost_urls = build_detail_urls(
+    let exoplanet_lastmods = build_lastmod_map(exoplanets_df, "pl_name");
+    let stellarhost_lastmods = build_lastmod_map(exoplanets_df, "hostname");
+    let static_entries = build_static_urls(site_url)
+        .into_iter()
+        .map(|loc| SitemapEntry { loc, lastmod: None })
+        .collect::<Vec<_>>();
+    let stellarhost_entries = build_detail_entries(
         stellarhosts_df,
         "hostname",
         site_url,
         "/stellarhosts/",
+        &stellarhost_lastmods,
     )?;
-    let exoplanet_urls =
-        build_detail_urls(exoplanets_df, "pl_name", site_url, "/exoplanets/")?;
-    let stellarhost_sitemaps =
-        build_chunked_sitemaps("stellarhosts", &stellarhost_urls, build_date);
-    let exoplanet_sitemaps =
-        build_chunked_sitemaps("exoplanets", &exoplanet_urls, build_date);
+    let exoplanet_entries = build_detail_entries(
+        exoplanets_df,
+        "pl_name",
+        site_url,
+        "/exoplanets/",
+        &exoplanet_lastmods,
+    )?;
+    let stellarhost_documents =
+        build_chunked_sitemaps("stellarhosts", &stellarhost_entries);
+    let exoplanet_documents =
+        build_chunked_sitemaps("exoplanets", &exoplanet_entries);
 
-    let sitemap_filenames = std::iter::once("sitemap-static.xml".to_string())
-        .chain(stellarhost_sitemaps.keys().cloned())
-        .chain(exoplanet_sitemaps.keys().cloned())
-        .collect::<Vec<_>>();
+    let mut index_entries = vec![(
+        "sitemap-static.xml".to_string(),
+        max_lastmod(&static_entries),
+    )];
     let mut entity_sitemaps = BTreeMap::new();
-    entity_sitemaps.extend(stellarhost_sitemaps);
-    entity_sitemaps.extend(exoplanet_sitemaps);
+    for document in stellarhost_documents.into_iter().chain(exoplanet_documents) {
+        index_entries.push((document.filename.clone(), document.lastmod));
+        entity_sitemaps.insert(document.filename, document.xml);
+    }
 
     Ok(SitemapSet {
-        index: render_sitemap_index(site_url, build_date, &sitemap_filenames),
-        static_pages: render_urlset(&static_urls, build_date),
+        index: render_sitemap_index(site_url, &index_entries),
+        static_pages: render_urlset(&static_entries),
         entity_sitemaps,
     })
 }
@@ -749,34 +774,43 @@ fn build_static_urls(site_url: &str) -> Vec<String> {
 
 fn build_chunked_sitemaps(
     slug: &str,
-    urls: &[String],
-    build_date: &str,
-) -> BTreeMap<String, String> {
-    urls.chunks(SITEMAP_CHUNK_SIZE)
+    entries: &[SitemapEntry],
+) -> Vec<SitemapDocument> {
+    entries
+        .chunks(SITEMAP_CHUNK_SIZE)
         .enumerate()
-        .map(|(idx, chunk)| {
-            (
-                format!("sitemap-{slug}-{}.xml", idx + 1),
-                render_urlset(chunk, build_date),
-            )
+        .map(|(idx, chunk)| SitemapDocument {
+            filename: format!("sitemap-{slug}-{}.xml", idx + 1),
+            xml: render_urlset(chunk),
+            lastmod: max_lastmod(chunk),
         })
         .collect()
 }
 
+fn max_lastmod(entries: &[SitemapEntry]) -> Option<String> {
+    entries
+        .iter()
+        .filter_map(|entry| entry.lastmod.as_deref())
+        .max()
+        .map(str::to_string)
+}
+
 fn render_sitemap_index(
     site_url: &str,
-    build_date: &str,
-    sitemap_filenames: &[String],
+    entries: &[(String, Option<String>)],
 ) -> String {
     let mut xml = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
     );
 
-    for filename in sitemap_filenames {
+    for (filename, lastmod) in entries {
         xml.push_str("  <sitemap>\n");
         xml.push_str(&format!("    <loc>{site_url}/{filename}</loc>\n"));
-        if !build_date.is_empty() {
-            xml.push_str(&format!("    <lastmod>{build_date}</lastmod>\n"));
+        if let Some(lastmod) = lastmod {
+            xml.push_str(&format!(
+                "    <lastmod>{}</lastmod>\n",
+                escape_xml(lastmod)
+            ));
         }
         xml.push_str("  </sitemap>\n");
     }
@@ -785,16 +819,19 @@ fn render_sitemap_index(
     xml
 }
 
-fn render_urlset(urls: &[String], build_date: &str) -> String {
+fn render_urlset(entries: &[SitemapEntry]) -> String {
     let mut xml = String::from(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n",
     );
 
-    for url in urls {
+    for entry in entries {
         xml.push_str("  <url>\n");
-        xml.push_str(&format!("    <loc>{}</loc>\n", escape_xml(url)));
-        if !build_date.is_empty() {
-            xml.push_str(&format!("    <lastmod>{build_date}</lastmod>\n"));
+        xml.push_str(&format!("    <loc>{}</loc>\n", escape_xml(&entry.loc)));
+        if let Some(lastmod) = &entry.lastmod {
+            xml.push_str(&format!(
+                "    <lastmod>{}</lastmod>\n",
+                escape_xml(lastmod)
+            ));
         }
         xml.push_str("  </url>\n");
     }
@@ -803,12 +840,57 @@ fn render_urlset(urls: &[String], build_date: &str) -> String {
     xml
 }
 
-fn build_detail_urls(
+fn build_lastmod_map(
+    df: &DataFrame,
+    key_column: &str,
+) -> BTreeMap<String, String> {
+    let mut lastmods = BTreeMap::new();
+    let (Ok(key_column), Ok(update_column)) =
+        (df.column(key_column), df.column("rowupdate"))
+    else {
+        return lastmods;
+    };
+    let keys = key_column.as_materialized_series();
+    let updates = update_column.as_materialized_series();
+    let (Ok(keys), Ok(updates)) = (keys.str(), updates.str()) else {
+        return lastmods;
+    };
+
+    for idx in 0..keys.len().min(updates.len()) {
+        let Some(key) = keys.get(idx) else {
+            continue;
+        };
+        let key = key.trim();
+        if key.is_empty() {
+            continue;
+        }
+        let Some(update) = updates.get(idx) else {
+            continue;
+        };
+        let update = update.trim();
+        if update.is_empty() {
+            continue;
+        }
+        lastmods
+            .entry(key.to_string())
+            .and_modify(|current: &mut String| {
+                if update > current.as_str() {
+                    *current = update.to_string();
+                }
+            })
+            .or_insert_with(|| update.to_string());
+    }
+
+    lastmods
+}
+
+fn build_detail_entries(
     df: &DataFrame,
     column_name: &str,
     site_url: &str,
     route_prefix: &str,
-) -> Result<Vec<String>, String> {
+    lastmods: &BTreeMap<String, String>,
+) -> Result<Vec<SitemapEntry>, String> {
     let column = df
         .column(column_name)
         .map_err(|e| format!("Missing sitemap column '{column_name}': {e}"))?;
@@ -826,8 +908,12 @@ fn build_detail_urls(
 
     Ok(unique_values
         .into_iter()
-        .map(|value| {
-            format!("{site_url}{route_prefix}{}", encode_path_segment(&value))
+        .map(|value| SitemapEntry {
+            loc: format!(
+                "{site_url}{route_prefix}{}",
+                encode_path_segment(&value)
+            ),
+            lastmod: lastmods.get(&value).cloned(),
         })
         .collect())
 }

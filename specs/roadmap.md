@@ -2,28 +2,15 @@
 
 Committed follow-up work. Selected work is tracked in [ctx.md](ctx.md); uncommitted possibilities, including remaining SEO scope, live in [ideas.md](ideas.md).
 
-## Prose Out of Git — Upload Channel (Round A2, deferred)
-
-Generated prose is deployment data, not source: nothing under `content/systems/` is tracked (already untracked and gitignored; prompts and the guide at `content/` root stay tracked). Serve prose through the same pattern as the Parquet data: upload + bind mount.
-
-- [ ] Dockerfile: remove `COPY content ./content` (builder) and `COPY --from=builder /app/content/systems /app/content/systems` (runtime). Nothing in the web build reads content at compile time, and CI checkouts no longer contain the directory.
-- [ ] `deploy.yml`: add volume `"{{ content_path }}:/app/content/systems:ro"` beside the data mount.
-- [ ] `group_vars/all.yml`: `content_path: /app/content` (host), and `local_content_path: "{{ playbook_dir }}/../../../content/systems"` (mirrors `local_data_path`).
-- [ ] New `playbooks/upload-content.yml`: ensure `{{ content_path }}/{packs,systems}` exist; localhost pack of `*/description.md` only (`notes.toml` stays local, never uploaded) as `content-<date>-<HHMM>-<N>sys.tar.gz` (fail on zero descriptions); upload; unarchive into `{{ content_path }}/systems/`; prune packs keeping the newest 5; `docker restart {{ app_name }}` plus the same HTTP health-wait task as `deploy.yml`.
-
-Deferred 2026-09-11 until Round B content generation improves (see [ctx.md](ctx.md)); deployment is the last stage.
-- [ ] Justfile `ansible-upload-content` recipe; DEPLOY.md section covering the content channel and the rollout ordering rule: upload first (files stage harmlessly), deploy second (mount activates on container recreate). Old images keep their baked prose until the deploy.
-- [ ] Verify: `ansible-playbook --syntax-check`, local `tar tzf` sanity, live upload + deploy + curl one described and one undescribed host page. No Rust changes required (`EXO_CONTENT_DIR` default already resolves to the mount target; the loader tolerates a missing directory).
-
 ## Prose Follow-up After Benchmark Acceptance
 
 - [ ] B3: rig-core providers using variant labels: profile table, keys in `.env`, smaller-model comparisons, and manual promotion.
 - [ ] Define the prose translation pipeline after pass-2 content lands.
-- [ ] B5: deploy after content generation through the existing Round A2 upload channel above.
+- [ ] B5: deploy after content generation via `just nix-upload-descriptions`.
 
 ## Infrastructure Direction
 
-- [ ] Migrate to the prepaid Hostinger NixOS VPS: implementation in [task 0017](tasks/0017-hostinger-nixos-deployment.md), general direction in [infrastructure.md](infrastructure.md). The maintainer handles DigitalOcean retirement after cutover. This supersedes the Ubuntu tarball/Ansible direction and the nginx part of the #43 issue-review item.
+- [x] Production runs on the prepaid Hostinger NixOS VPS: implementation in [task 0017](tasks/0017-hostinger-nixos-deployment.md), general direction in [infrastructure.md](infrastructure.md). Docker, Ansible, and OpenTofu were removed; removal of the retired droplet and leftover local state is handled by the maintainer. This supersedes the Ubuntu tarball/Ansible direction and the nginx part of the #43 issue-review item.
 
 ## Update tailwind
 

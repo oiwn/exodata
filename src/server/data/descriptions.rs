@@ -1,7 +1,9 @@
 //! Load generated stellar-host prose from the local content directory.
 use std::{collections::HashMap, fs, path::Path};
 
-use pulldown_cmark::{Options, Parser, html::push_html};
+use pulldown_cmark::{
+    Event, HeadingLevel, Options, Parser, Tag, TagEnd, html::push_html,
+};
 
 /// Read one `description.md` per `<content-dir>/<system-id>/` subdirectory
 /// and render it to HTML keyed by system identifier. Subdirectories without
@@ -37,7 +39,8 @@ pub fn load_host_descriptions(content_dir: &Path) -> HashMap<String, String> {
 }
 
 /// Render an article to HTML. Raw HTML characters are escaped before
-/// parsing; the article's own level-one title is kept and rendered.
+/// parsing; the article's level-one title is demoted to `<h2>` so the host
+/// page keeps a single `<h1>`.
 pub fn render_description(markdown: &str) -> String {
     let body = markdown
         .replace('&', "&amp;")
@@ -45,7 +48,23 @@ pub fn render_description(markdown: &str) -> String {
         .replace('>', "&gt;");
     let mut options = Options::empty();
     options.insert(Options::ENABLE_STRIKETHROUGH);
-    let parser = Parser::new_ext(&body, options);
+    let parser = Parser::new_ext(&body, options).map(|event| match event {
+        Event::Start(Tag::Heading {
+            level: HeadingLevel::H1,
+            id,
+            classes,
+            attrs,
+        }) => Event::Start(Tag::Heading {
+            level: HeadingLevel::H2,
+            id,
+            classes,
+            attrs,
+        }),
+        Event::End(TagEnd::Heading(HeadingLevel::H1)) => {
+            Event::End(TagEnd::Heading(HeadingLevel::H2))
+        }
+        other => other,
+    });
     let mut html = String::new();
     push_html(&mut html, parser);
     html
@@ -61,7 +80,8 @@ mod tests {
             "# TRAPPIST-1 and its planets\n\nFirst paragraph.\n\nSecond \
              <paragraph>.",
         );
-        assert!(html.contains("<h1>TRAPPIST-1 and its planets</h1>"));
+        assert!(html.contains("<h2>TRAPPIST-1 and its planets</h2>"));
+        assert!(!html.contains("<h1>"));
         assert!(html.contains("<p>First paragraph.</p>"));
         assert!(html.contains("&lt;paragraph&gt;"));
     }

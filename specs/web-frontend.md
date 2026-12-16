@@ -91,6 +91,21 @@ Tailwind CSS v4 uses `style/tailwind.css`; no JavaScript Tailwind config is requ
 
 Existing examples are [stellarhost-detail.css](../style/components/stellarhost-detail.css) and [exoplanet-detail.css](../style/components/exoplanet-detail.css).
 
+### Backdrop and effects
+
+[backdrop.css](../style/components/backdrop.css) owns the site background and the decorative effects.
+
+- **Base:** the `html` gradient is the only page background. **Page wrappers must stay transparent**, or they hide the backdrop.
+- **Backdrop:** `Backdrop` in `src/app.rs` renders a fixed, `aria-hidden` `.backdrop` at `z-index: -1` on every page. It has three layers: a grid, a masked voronoi texture, and grain. The textures are `public/textures/*.svg`.
+- **Homepage hero:** a CSS 3D orbit figure driven by `@property` angles, a badge, a glitch/glow title (`data-text`), a typewriter line with an `sr-only` copy, and a faint stream of `label=count` catalog tokens.
+- **Tokens and fonts:** `@theme` in `style/tailwind.css` holds the palette tokens (`--color-surface`, `--color-panel`, `--color-border`, `--color-text`, `--color-muted`, `--color-accent*`, `--color-secondary*`, `--color-positive`), `--radius-card`, `--ease-instrument`, and `--font-sans` / `--font-mono` (IBM Plex from the Google Fonts CDN, system stacks as fallback). New styles use tokens, not raw hex.
+- **Homepage:** [homepage.css](../style/components/homepage.css) owns the project-text sections, staggered stat tiles, and the recently-updated-planets tape (`DataStats.recent_planets`, duplicated once for a seamless loop, copy `aria-hidden`). The date shown is `DataStats.data_updated`, the newest `rowupdate` in the catalog.
+- **Route progress:** `RouteProgress` in `src/app.rs` follows `Router`'s `set_is_routing` signal and shows a 2 px accent bar during client navigation.
+- **Motion rules:**
+  - Only `transform`, `opacity`, and registered custom properties are animated.
+  - All motion sits under `prefers-reduced-motion: no-preference`.
+  - Scroll parallax (`animation-timeline: scroll(root)`) and `.reveal` (`view()`) apply only under `@supports`. Without support, content stays visible.
+
 ## Build and Verification
 
 Cargo Leptos builds the server with `ssr` and the client library with `hydrate`, disabling default features for both configured targets. Lazy routes require `--split`. The generated site is in `target/site`; deployment copies the entire site, including split WASM chunks.

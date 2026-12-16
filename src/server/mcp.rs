@@ -419,6 +419,10 @@ mod tests {
         }
         .unwrap();
 
+        let highlights = Arc::new(
+            exo_core::highlights::HighlightIndex::build(&exoplanets_df).unwrap(),
+        );
+
         let mut exoplanets_metadata = HashMap::new();
         exoplanets_metadata.insert(
             "pl_rade".to_string(),
@@ -461,7 +465,10 @@ mod tests {
                 detection_sources: Vec::new(),
                 discovery_years: Vec::new(),
                 orbital_period_buckets: Vec::new(),
+                data_updated: None,
+                recent_planets: Vec::new(),
             }),
+            highlights,
             table_cache: build_table_cache(64),
             host_detail_cache: build_host_detail_cache(64),
             insight_cache: build_insight_cache(16),

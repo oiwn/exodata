@@ -39,6 +39,12 @@ pub fn shell(
             <head>
                 <meta charset="utf-8"/>
                 <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <link rel="preconnect" href="https://fonts.googleapis.com"/>
+                <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
+                <link
+                    rel="stylesheet"
+                    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+                />
                 <script id=METADATA_SCRIPT_ID type="application/json">
                     {metadata_json}
                 </script>
@@ -59,6 +65,7 @@ pub fn shell(
 pub fn App() -> impl IntoView {
     provide_meta_context();
     provide_app_metadata_store();
+    let (is_routing, set_is_routing) = signal(false);
 
     view! {
         // injects a stylesheet into the document <head>
@@ -69,8 +76,10 @@ pub fn App() -> impl IntoView {
 
         <I18nContextProvider enable_cookie=false set_lang_attr_on_html=true>
             // content for this welcome page
-            <Router>
+            <Router set_is_routing=set_is_routing>
                 <LocaleSync/>
+                <RouteProgress is_routing=is_routing/>
+                <Backdrop/>
                 // Navigation bar (must be inside Router to use location)
                 <Navbar/>
 
@@ -127,6 +136,30 @@ pub fn App() -> impl IntoView {
                 <VersionFooter/>
             </Router>
         </I18nContextProvider>
+    }
+}
+
+/// Thin accent bar at the top edge while client-side navigation runs.
+#[component]
+fn RouteProgress(#[prop(into)] is_routing: Signal<bool>) -> impl IntoView {
+    view! {
+        <div
+            class="route-progress"
+            class:route-progress--active=move || is_routing.get()
+            aria-hidden="true"
+        ></div>
+    }
+}
+
+/// Decorative fixed layers behind every page; styled in `style/components/backdrop.css`.
+#[component]
+fn Backdrop() -> impl IntoView {
+    view! {
+        <div class="backdrop" aria-hidden="true">
+            <div class="backdrop__grid"></div>
+            <div class="backdrop__voronoi"></div>
+            <div class="backdrop__grain"></div>
+        </div>
     }
 }
 

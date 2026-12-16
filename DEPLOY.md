@@ -2,431 +2,134 @@
 
 ## Overview
 
-This project uses a hybrid deployment approach:
-- **GitHub Actions** - Builds Docker image and pushes to GitHub Container Registry (ghcr.io)
-- **Ansible (local)** - Deploys to DigitalOcean droplet
+Production runs on the NixOS VPS `exodata-vps` (public site: `https://exodata.space`).
+The host and application are declared in `infrastructure/nix/` and built in GitHub
+Actions by `.github/workflows/nixos.yml`, which pushes every built path to the
+Cachix cache `exodata.cachix.org`. The VPS never compiles; deployment pulls
+the CI-built closure over SSH with `nixos-rebuild`.
 
-This avoids storing SSH keys in GitHub Secrets while keeping the build automated.
-
----
+GitHub Actions never deploys. Deployment is always a manual `just nix-deploy <rev>`.
 
 ## Quick Reference
 
 ```bash
-# After GitHub Actions builds a new image:
-just ansible-deploy
+# Deploy a pushed, CI-built commit:
+just nix-deploy $(git rev-parse HEAD)
 
-# Upload data files to server:
-just ansible-upload-data
+# Return to the previous NixOS generation:
+just nix-rollback
 
-# Upload stellar-host descriptions:
-just ansible-upload-descriptions
+# Upload Parquet data and metadata TOML files, then restart the app:
+just nix-upload-data
 
-# Full server setup:
-just ansible-setup
+# Upload generated description.md files, then restart the app:
+just nix-upload-descriptions
 
-# Check server status:
-just ansible-status
-
-# View logs:
-just ansible-logs
-
-# SSH into server:
-just ansible-ssh
+# Push Grafana Alloy credentials to the VPS:
+just nix-push-secrets
 ```
-
----
 
 ## Prerequisites
 
-- DigitalOcean droplet provisioned (via OpenTofu)
-- Domain with DNS pointing to droplet IP
-- Ansible installed locally (`brew install ansible`)
-- `just` task runner installed (`brew install just`)
+- SSH alias `exodata-vps` configured for root access (`ssh root@exodata-vps`).
+- Nix installed locally with flakes enabled.
+- `just` task runner installed (`brew install just`).
+- `rsync` locally (and on the VPS) for data and description uploads.
+- Cachix auth token stored as the `CACHIX_AUTH_TOKEN` repository secret so CI can
+  push builds.
 
----
+Evaluate the flake only through Git-backed refs (for example `.#exodata-vps`);
+never use `path:.`, which copies Git-ignored credential files into the local Nix store.
 
-## Part 1: Initial Setup (One-Time)
+## Deploy a CI-Built Commit
 
-### 1.1 Provision Infrastructure
-
-```bash
-cd infrastructure/tofu
-cp terraform.tfvars.example terraform.tfvars
-# Edit terraform.tfvars with your values
-
-tofu init
-tofu apply
-```
-
-Copy the droplet IP from output.
-
-### 1.2 Configure Ansible
+CI builds on `v*` tags (`git tag v0.4.2 && git push origin v0.4.2`) or manually:
 
 ```bash
-cd infrastructure/ansible
-cp .env.example .env
+gh workflow run nixos.yml --ref dev
 ```
 
-Edit `.env`:
-```bash
-DROPLET_IP=YOUR_DROPLET_IP_HERE
-# Optional (only if GHCR image is private):
-GHCR_USER=your-github-username
-GHCR_TOKEN=your-github-pat
-# Optional (Google Analytics):
-LEPTOS_GA_ID=G-XXXXXXXXXX
-```
+Wait for the run to finish at <https://github.com/oiwn/exodata/actions>. It
+evaluates the flake, builds the app and host, and pushes the results to Cachix.
 
-### 1.3 Test Connection
+Then deploy the exact built revision:
 
 ```bash
-just ansible-ping
+just nix-deploy $(git rev-parse HEAD)
 ```
 
-Expected output:
-```
-exodata | SUCCESS => {
-    "changed": false,
-    "ping": "pong"
-}
-```
+The recipe switches to `github:oiwn/exodata/<rev>#exodata-vps`, pulling the
+Cachix cache and restarting the `exodata` systemd service.
 
-### 1.4 Setup Server
+## Rollback
 
 ```bash
-just ansible-setup
+just nix-rollback
 ```
 
-This installs Docker, Nginx, and configures the server.
+This runs `nixos-rebuild switch --rollback` on the VPS and returns to the
+previous NixOS generation.
 
-**Note:** This will fail on the "Pull Docker image" step if no image exists yet. That's OK - proceed to build the image first.
+## Upload Data and Descriptions
 
-### 1.5 Configure DNS
+Data lives outside the Nix store, under `/var/lib/exodata/` on the VPS.
 
-In your DNS provider (e.g., Cloudflare):
-1. Add A record pointing to your droplet IP
-2. Wait for propagation (1-5 minutes)
-
-Verify:
-```bash
-dig exodata.space
-```
-
-### 1.6 Setup SSL
+Upload Parquet and metadata TOML files from `data/`:
 
 ```bash
-just ansible-ssl
+just nix-upload-data
 ```
 
----
-
-## Part 2: Build & Deploy
-
-### 2.1 Trigger Docker Build
-
-The deploy workflow triggers when you bump the version in `Cargo.toml`:
+Upload generated stellar-host descriptions (`description.md` only) from
+`content/systems/`:
 
 ```bash
-# Edit Cargo.toml, increment version
-git add Cargo.toml
-git commit -m "deploy: version X.Y.Z"
-git push origin main
+just nix-upload-descriptions
 ```
 
-Or manually trigger from GitHub Actions UI:
-- Go to Actions → Deploy → Run workflow
+Both recipes restart `exodata` after syncing, because the app loads data and
+descriptions at startup.
 
-Watch the build at: https://github.com/oiwn/exodata/actions
+## Secrets
 
-### 2.2 Upload Data Files
-
-The app needs data files (parquet + metadata):
+Runtime credentials are not kept in Git or the Nix store. For monitoring, copy
+`infrastructure/nix/alloy.env.example` to `infrastructure/nix/alloy.env` (Git-ignored),
+fill in the Grafana Cloud credentials, then push it:
 
 ```bash
-just ansible-upload-data
+just nix-push-secrets
 ```
 
-This uploads from `data/` directory:
-- `*.parquet` - Data files
-- `*.toml` - Metadata files
+This installs a root-only `/var/lib/secrets/alloy.env` on the VPS and restarts
+`alloy`.
 
-Uploaded files are served by Nginx at `/data/` for CLI downloads, for example
-`https://exodata.space/data/stellarhosts.parquet`.
+## Monitoring
 
-### 2.3 Upload Stellar-Host Descriptions
-
-Generated prose articles live locally in `content/systems/<system-id>/description.md`
-(untracked). They are shipped separately from the Docker image:
-
-```bash
-just ansible-upload-descriptions
-```
-
-This rsyncs only the `description.md` files (~6 MB) to `{{ content_path }}`
-(`/app/exodata-descriptions`) on the droplet. The deploy playbook mounts that
-directory into the container at `/app/content/systems:ro`, which is where the
-app loads descriptions from at startup. Requires `rsync` locally and on the
-server.
-
-### 2.4 Deploy
-
-After the GitHub Actions build completes:
-
-```bash
-just ansible-deploy
-```
-
-This pulls the latest image and restarts the container.
-
-### 2.5 Verify
-
-```bash
-# Check container status
-just ansible-status
-
-# View logs
-just ansible-logs
-
-# Or visit the site
-open https://exodata.space
-```
-
----
-
-## Part 3: Subsequent Deployments
-
-For code changes:
-
-```bash
-# 1. Make your changes
-# 2. Bump version in Cargo.toml
-git add .
-git commit -m "your changes"
-git push origin main
-
-# 3. Wait for GitHub Actions to build (~15-20 min)
-
-# 4. Deploy
-just ansible-deploy
-```
-
-For data updates only:
-
-```bash
-just ansible-upload-data
-just ansible-deploy  # Restart to pick up new data
-```
-
-For description (prose) updates only:
-
-```bash
-just ansible-upload-descriptions
-just ansible-deploy  # Restart to reload descriptions
-```
-
-If only the Nginx `/data/` serving rule changed, run:
-
-```bash
-just ansible-setup
-```
-
----
+Grafana Alloy runs as a systemd service on the VPS. It ships host metrics and
+`exodata` journald logs to Grafana Cloud for dashboards and alerts.
 
 ## Troubleshooting
 
-### Container keeps restarting
-
 ```bash
-# Check logs
-just ansible-logs
+# SSH into the VPS:
+ssh exodata-vps
 
-# Common issues:
-# - Missing data files → just ansible-upload-data
-# - Missing LEPTOS_* env vars → redeploy with `just ansible-deploy`
+# Service status:
+ssh exodata-vps systemctl status exodata
+
+# Recent logs:
+ssh exodata-vps journalctl -u exodata -n 100 --no-pager
+
+# Follow logs:
+ssh exodata-vps journalctl -u exodata -f
 ```
 
-### App not accessible (connection refused)
-
-```bash
-# Check what address app is listening on
-just ansible-run "docker logs exodata"
-
-# Should show: listening on http://0.0.0.0:3000
-# If it shows 127.0.0.1:3000, env vars are not set
-
-# Check env vars
-just ansible-run "docker inspect exodata --format '{{json .Config.Env}}'"
-
-# Should include LEPTOS_SITE_ADDR=0.0.0.0:3000
-# If not, recreate container: just ansible-deploy
-```
-
-### Can't connect to server
-
-```bash
-# Test SSH
-just ansible-ping
-
-# Check .env has correct DROPLET_IP
-cat infrastructure/ansible/.env
-```
-
-### Build fails in GitHub Actions
-
-- Check the workflow logs
-- Ensure `Cargo.lock` is committed (not gitignored)
-- Check Dockerfile syntax
-
-### Image pull fails
-
-```bash
-# On the server, check if you can pull manually:
-docker pull ghcr.io/oiwn/exodata:latest
-
-# If private, you need GHCR_TOKEN in .env
-```
-
-### SSL issues
-
-```bash
-# Re-run SSL setup
-just ansible-ssl
-
-# Or manually on server:
-ssh root@DROPLET_IP
-certbot --nginx -d exodata.space
-```
-
----
-
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        DEPLOYMENT FLOW                          │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                 │
-│   Developer Machine                                             │
-│      │                                                          │
-│      │ git push (version bump)                                  │
-│      ▼                                                          │
-│   GitHub Actions                                                │
-│      │                                                          │
-│      ├──→ Build Docker image                                    │
-│      │                                                          │
-│      └──→ Push to ghcr.io/oiwn/exodata                          │
-│                                                                 │
-│   Developer Machine                                             │
-│      │                                                          │
-│      │ just ansible-deploy                                      │
-│      ▼                                                          │
-│   Ansible (via SSH)                                             │
-│      │                                                          │
-│      └──→ DigitalOcean Droplet                                 │
-│              │                                                  │
-│              ├──→ docker pull                                   │
-│              ├──→ docker stop/rm                                │
-│              └──→ docker run                                    │
-│                                                                 │
-└─────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## File Structure
-
-```
-infrastructure/
-├── ansible/
-│   ├── .env.example          # Template (committed)
-│   ├── .env                  # Your config (gitignored)
-│   ├── ansible.cfg
-│   ├── inventory/
-│   │   ├── hosts.yml
-│   │   └── group_vars/all.yml
-│   ├── playbooks/
-│   │   ├── setup.yml         # Full server setup
-│   │   ├── deploy.yml        # Pull & run container
-│   │   ├── ssl.yml           # SSL certificate
-│   │   ├── upload-data.yml   # Upload parquet/metadata files
-│   │   └── upload-descriptions.yml  # Upload description.md files
-│   └── roles/
-│       ├── common/
-│       ├── docker/
-│       ├── nginx/
-│       └── app/
-├── docker/
-│   └── Dockerfile
-└── tofu/
-    ├── main.tf
-    └── terraform.tfvars      # Your config (gitignored)
-```
-
----
-
-## Available Just Commands
-
-| Command | Description |
-|---------|-------------|
-| `just ansible-ping` | Test SSH connection |
-| `just ansible-setup` | Full server setup (idempotent) |
-| `just ansible-deploy` | Pull latest image & restart container |
-| `just ansible-ssl` | Setup/renew SSL certificate |
-| `just ansible-upload-data` | Upload parquet & metadata files |
-| `just ansible-upload-descriptions` | Upload stellar-host description.md files |
-| `just ansible-status` | Check Docker & Nginx status |
-| `just ansible-logs` | View container logs |
-| `just ansible-ssh` | SSH into server |
-| `just ansible-run "cmd"` | Run arbitrary command on server |
-
----
-
-## Leptos Configuration
-
-The app uses environment variables for production configuration (set automatically by Ansible):
-
-| Variable | Value | Description |
-|----------|-------|-------------|
-| `LEPTOS_OUTPUT_NAME` | `exodata` | JS/WASM bundle name |
-| `LEPTOS_SITE_ROOT` | `site` | Static files directory |
-| `LEPTOS_SITE_PKG_DIR` | `pkg` | JS/WASM subdirectory |
-| `LEPTOS_SITE_ADDR` | `0.0.0.0:3000` | Listen address (must be 0.0.0.0 for Docker) |
-| `LEPTOS_ENV` | `PROD` | Environment mode |
-
-In development, the app reads from `Cargo.toml` instead. See [leptos-rs/start-axum](https://github.com/leptos-rs/start-axum#executing-a-server-on-a-remote-machine-without-the-toolchain) for details.
-
-### Code Splitting (`--split`)
-
-The Dockerfile builds with `cargo leptos build --release --split`, which produces multiple WASM chunks in `target/site/pkg/`. Each lazy route gets its own `.wasm` file that loads on demand:
-
-| File | Description |
-|------|-------------|
-| `exodata.wasm` | Main bundle (535 KB) |
-| `split_*.wasm` | Per-route lazy chunks |
-| `chunk_*.wasm` | Shared dependency chunks |
-| `__wasm_split.______________________.js` | Chunk loader |
-
-The runtime stage copies the entire `target/site/` directory, so all chunks are served. Nginx serves all files from the `pkg/` directory — no whitelist, no config changes needed. Content-Type headers are set correctly for all `.wasm` files by the Axum static file handler.
-
----
-
-## GitHub Actions
-
-The workflow only builds and pushes the Docker image. No GitHub Secrets are required for deployment since it's handled manually via Ansible.
-
----
-
-## Costs
-
-- **DigitalOcean Droplet**: ~$6-12/month
-- **GitHub Actions**: Free (2000 min/month for private repos)
-- **GitHub Container Registry**: Free (500MB)
-- **SSL (Let's Encrypt)**: Free
-
----
-
-## TODO
-
-- [ ] Setup monitoring/alerting
-- [ ] Automate data refresh pipeline
+- Service failing at startup: check that data exists in `/var/lib/exodata/data/`
+  and descriptions in `/var/lib/exodata/content/`; re-run `just nix-upload-data`
+  or `just nix-upload-descriptions`.
+- Monitoring agent issues: `ssh exodata-vps systemctl status alloy` and
+  `ssh exodata-vps journalctl -u alloy -n 100 --no-pager`; re-run
+  `just nix-push-secrets` if credentials changed.
+- CI build failure: check the GitHub Actions logs and confirm the Cachix token
+  secret is still valid.
+- Bad deployment: run `just nix-rollback`.

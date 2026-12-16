@@ -1,5 +1,7 @@
 # Current Task Context
 
+**v0.5 batch (workers):** `pz6p` and `b3qo` in approval. `itiy` in progress: worker-2 in worktree `../exodata-wt-itiy` (baseline staged there; merge its unstaged diff with `git apply --3way`). `6nu2` (ready) runs on worker-1 in this checkout. GA ID added to `infrastructure/nix/modules/exodata.nix`. Draft `pwot` awaits approval.
+
 Current focus: [0017-hostinger-nixos-deployment](tasks/0017-hostinger-nixos-deployment.md) (draft), steps 7–8. Decisions recorded in its steps 2–7.
 
 ## catchup

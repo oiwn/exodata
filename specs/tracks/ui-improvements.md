@@ -49,6 +49,9 @@ Make the website look like a **precise science instrument**: dark, data-dense, a
   - Keep the system stacks as fallbacks in the `@theme` font tokens, so text renders immediately and the CDN font swaps in.
   - **Why the CDN:** simplest setup with no font files in the repo. The tradeoffs (a third-party connection, visitor IPs sent to Google) are accepted.
 
+^^^ add idea about paralax + moving subtle voronoi polygons with slowly avoilved shapes (ideas? like in blender noise texture)
+&&& Covered by draft task `5hsj` (`fancy-backdrop-effects`): a tiled voronoi SVG with a radial mask and a slow opacity pulse, plus CSS scroll parallax (`animation-timeline: scroll(root)`), with each layer moving at its own speed. Cells that slowly change shape, like Blender noise, would need an animated `feTurbulence`/`feDisplacementMap` filter or a canvas, which costs more GPU. I left them out and noted them as a possible follow-up.
+
 ## Units
 
 ### Design tokens and dark instrument theme

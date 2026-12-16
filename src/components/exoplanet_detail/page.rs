@@ -7,9 +7,11 @@ use leptos_router::lazy_route;
 
 use super::comparison::ScaleComparisonSection;
 use super::hero::PlanetHeroSection;
+use super::highlights::PlanetHighlightsSection;
 use super::records::PlanetRecordsSection;
 use super::summary::PlanetSummarySection;
 use crate::error_template::{AppError, app_error_view};
+use crate::i18n::{Locale, use_i18n};
 use crate::metadata_helpers::{
     canonical_url, decode_path_segment, encode_path_segment,
     exoplanet_detail_description, exoplanet_detail_title,
@@ -33,6 +35,8 @@ impl LazyRoute for ExoplanetDetailLazy {
 
 #[component]
 pub fn ExoplanetDetailPage() -> impl IntoView {
+    let i18n = use_i18n();
+    let noindex = !matches!(i18n.get_locale_untracked(), Locale::en);
     let params = use_params_map();
     let pl_name = Memo::new(move |_| {
         let raw = params.read().get("pl_name").unwrap_or_default();
@@ -62,6 +66,7 @@ pub fn ExoplanetDetailPage() -> impl IntoView {
                             Ok(Some(detail)) => view! {
                                 <Title text=exoplanet_detail_title(&detail)/>
                                 <Meta name="description" content=exoplanet_detail_description(&detail)/>
+                                {noindex.then(|| view! { <Meta name="robots" content="noindex"/> })}
                                 <Link rel="canonical" href=canonical_url(&format!("/exoplanets/{}", encode_path_segment(&detail.pl_name)))/>
                                 <StructuredData value=exoplanet_dataset_schema(&detail)/>
                                 <div class="exoplanet-detail-page">
@@ -73,6 +78,7 @@ pub fn ExoplanetDetailPage() -> impl IntoView {
 
                                 <div class="exoplanet-detail-page__content">
                                     <PlanetHeroSection detail=detail.clone() />
+                                    <PlanetHighlightsSection highlights=detail.canonical.highlights.clone() />
                                     <PlanetSummarySection detail=detail.clone() />
                                     <ScaleComparisonSection detail=detail.clone() />
                                     <PlanetRecordsSection detail=detail />

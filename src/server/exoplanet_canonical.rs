@@ -1,3 +1,4 @@
+use exo_core::highlights::HighlightIndex;
 use exo_types::metadata::ColumnMetadata;
 use serde_json::Value;
 use std::collections::HashMap;
@@ -60,6 +61,7 @@ pub fn build_canonical_exoplanet(
             records, "pl_eqt", metadata, selected,
         )
         .map(into_numeric_field_summary),
+        highlights: Vec::new(),
     };
 
     if canonical.mass.is_none() {
@@ -73,6 +75,18 @@ pub fn build_canonical_exoplanet(
     }
 
     canonical
+}
+
+pub fn attach_highlights(
+    canonical: &mut ExoplanetCanonicalSummary,
+    highlights: &HighlightIndex,
+    pl_name: &str,
+) {
+    canonical.highlights = highlights
+        .planet(pl_name)
+        .into_iter()
+        .map(Into::into)
+        .collect();
 }
 
 #[cfg(test)]
@@ -163,6 +177,63 @@ mod tests {
         let index = exo_core::selection::exoplanet_record_index(&rows).unwrap();
         assert_eq!(rows[index]["pl_masselim"], 1);
         assert_eq!(rows[index]["pl_refname"], "Ref");
+    }
+
+    #[cfg(feature = "ssr")]
+    #[test]
+    fn highlights_reach_detail_data_for_siblings_and_stay_empty_for_sparse_rows()
+    {
+        use polars::df;
+
+        let df = df! {
+            "pl_name" => &["Sibling b", "Sibling c"],
+            "hostname" => &["Sibling", "Sibling"],
+            "pl_rade" => &[Some(1.2), Some(5.0)],
+            "discoverymethod" => &["Transit", "Transit"],
+            "disc_year" => &[2020i64, 2020i64],
+            "default_flag" => &[1i32, 1i32],
+        }
+        .unwrap();
+        let index = HighlightIndex::build(&df).unwrap();
+        let records = vec![json!({
+            "default_flag": 1,
+            "hostname": "Sibling",
+            "pl_rade": 1.2,
+            "discoverymethod": "Transit",
+            "disc_year": 2020,
+        })];
+        let mut canonical = build_canonical_exoplanet(&records, &HashMap::new());
+        attach_highlights(&mut canonical, &index, "Sibling b");
+
+        assert!(canonical.highlights.iter().any(|highlight| matches!(
+            highlight,
+            crate::server::functions::PlanetHighlight::RankInSystem {
+                metric: crate::server::functions::HighlightMetric::Radius,
+                rank: 2,
+                of: 2,
+            }
+        )));
+        assert!(canonical.highlights.iter().any(|highlight| matches!(
+            highlight,
+            crate::server::functions::PlanetHighlight::DiscoveryCohort {
+                count: 2,
+                year: 2020,
+                ..
+            }
+        )));
+
+        let sparse_df = df! {
+            "pl_name" => &["Sparse"],
+            "default_flag" => &[1i32],
+        }
+        .unwrap();
+        let sparse_index = HighlightIndex::build(&sparse_df).unwrap();
+        let mut sparse = build_canonical_exoplanet(
+            &[json!({ "default_flag": 1 })],
+            &HashMap::new(),
+        );
+        attach_highlights(&mut sparse, &sparse_index, "Sparse");
+        assert!(sparse.highlights.is_empty());
     }
 
     #[test]

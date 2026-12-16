@@ -169,12 +169,15 @@ mod tests {
             "pl_orbper" => &[2.218, 289.9, 3.524],
             "pl_rade" => &[1.138, 2.38, 1.32],
             "pl_bmasse" => &[1.15, 2.25, 0.69],
+            "rowupdate" => &[Some("2024-01-02"), Some("2025-06-07"), None],
         }
         .unwrap();
+        let highlights = Arc::new(
+            exo_core::highlights::HighlightIndex::build(&exoplanets_df).unwrap(),
+        );
 
         let sitemaps = build_sitemaps(
             "https://example.com",
-            "2026-01-15",
             &stellarhosts_df,
             &exoplanets_df,
         )
@@ -208,7 +211,10 @@ mod tests {
                 detection_sources: Vec::new(),
                 discovery_years: Vec::new(),
                 orbital_period_buckets: Vec::new(),
+                data_updated: None,
+                recent_planets: Vec::new(),
             }),
+            highlights,
             table_cache: build_table_cache(64),
             host_detail_cache: build_host_detail_cache(64),
             insight_cache: build_insight_cache(16),
@@ -406,7 +412,7 @@ mod tests {
         let csv = String::from_utf8(body.to_vec()).unwrap();
 
         assert!(csv.starts_with(
-            "pl_name,hostname,discoverymethod,disc_year,pl_orbper,pl_rade,pl_bmasse\n"
+            "pl_name,hostname,discoverymethod,disc_year,pl_orbper,pl_rade,pl_bmasse,rowupdate\n"
         ));
         assert!(
             csv.contains("Kepler-22 b,Kepler-22,Transit,2011,289.9,2.38,2.25")
@@ -724,7 +730,10 @@ mod tests {
         assert!(xml.contains("https://example.com/sitemap-exoplanets-1.xml"));
         assert!(!xml.contains("https://example.com/sitemap-stellarhosts.xml"));
         assert!(!xml.contains("https://example.com/sitemap-exoplanets.xml"));
-        assert!(xml.contains("<lastmod>2026-01-15</lastmod>"));
+        assert!(xml.contains("<lastmod>2025-06-07</lastmod>"));
+        assert!(xml.contains(
+            "<loc>https://example.com/sitemap-static.xml</loc>\n  </sitemap>"
+        ));
     }
 
     #[tokio::test]
@@ -777,7 +786,7 @@ mod tests {
         assert!(xml.contains(
             "<loc>https://example.com/insights/binary-star-systems</loc>"
         ));
-        assert!(xml.contains("<lastmod>2026-01-15</lastmod>"));
+        assert!(!xml.contains("<lastmod>"));
         assert!(!xml.contains("/stellarhosts/"));
         assert!(!xml.contains("/exoplanets/"));
         assert!(!xml.contains("/zh-CN/stellarhosts"));
@@ -808,7 +817,13 @@ mod tests {
                 "<loc>https://example.com/stellarhosts/HD%20189733</loc>"
             )
         );
-        assert!(xml.contains("<lastmod>2026-01-15</lastmod>"));
+        assert!(xml.contains("<lastmod>2025-06-07</lastmod>"));
+        assert!(xml.contains(
+            "<loc>https://example.com/stellarhosts/HD%20189733</loc>\n    <lastmod>2024-01-02</lastmod>"
+        ));
+        assert!(xml.contains(
+            "<loc>https://example.com/stellarhosts/HD%20209458</loc>\n  </url>"
+        ));
     }
 
     #[tokio::test]
@@ -833,7 +848,13 @@ mod tests {
         assert!(xml.contains(
             "<loc>https://example.com/exoplanets/HD%20189733%20b</loc>"
         ));
-        assert!(xml.contains("<lastmod>2026-01-15</lastmod>"));
+        assert!(xml.contains("<lastmod>2025-06-07</lastmod>"));
+        assert!(xml.contains(
+            "<loc>https://example.com/exoplanets/HD%20189733%20b</loc>\n    <lastmod>2024-01-02</lastmod>"
+        ));
+        assert!(xml.contains(
+            "<loc>https://example.com/exoplanets/HD%20209458%20b</loc>\n  </url>"
+        ));
     }
 
     #[tokio::test]
@@ -881,7 +902,6 @@ mod tests {
 
         let sitemaps = build_sitemaps(
             "https://example.com",
-            "2026-01-15",
             &stellarhosts_df,
             &exoplanets_df,
         )
@@ -933,7 +953,6 @@ mod tests {
 
         let sitemaps = build_sitemaps(
             "https://example.com",
-            "2026-01-15",
             &stellarhosts_df,
             &exoplanets_df,
         )
@@ -957,5 +976,253 @@ mod tests {
         );
         assert!(exoplanets_xml.contains("/exoplanets/Kepler-55%20b"));
         assert!(stellarhosts_xml.contains("/stellarhosts/A%2FB%3Fc%23d%26e%25f"));
+    }
+
+    #[test]
+    fn test_sitemap_lastmod_uses_max_record_update_and_is_stable() {
+        let stellarhosts_df = df! {
+            "hostname" => &["Alpha", "Beta", "Gamma"],
+        }
+        .unwrap();
+        let exoplanets_df = df! {
+            "pl_name" => &[
+                "Alpha b",
+                "Alpha b",
+                "Alpha c",
+                "Beta b",
+                "Gamma b",
+            ],
+            "hostname" => &["Alpha", "Alpha", "Alpha", "Beta", "Gamma"],
+            "rowupdate" => &[
+                Some("2024-01-02"),
+                Some("2024-05-06"),
+                Some("2023-12-31"),
+                Some("2025-02-03 10:00:00"),
+                None,
+            ],
+        }
+        .unwrap();
+
+        let first = build_sitemaps(
+            "https://example.com",
+            &stellarhosts_df,
+            &exoplanets_df,
+        )
+        .unwrap();
+        let second = build_sitemaps(
+            "https://example.com",
+            &stellarhosts_df,
+            &exoplanets_df,
+        )
+        .unwrap();
+
+        assert_eq!(first.index, second.index);
+        assert_eq!(first.static_pages, second.static_pages);
+        assert_eq!(first.entity_sitemaps, second.entity_sitemaps);
+
+        let stellarhosts_xml =
+            &first.entity_sitemaps["sitemap-stellarhosts-1.xml"];
+        assert!(stellarhosts_xml.contains(
+            "<loc>https://example.com/stellarhosts/Alpha</loc>\n    <lastmod>2024-05-06</lastmod>"
+        ));
+        assert!(stellarhosts_xml.contains(
+            "<loc>https://example.com/stellarhosts/Beta</loc>\n    <lastmod>2025-02-03 10:00:00</lastmod>"
+        ));
+        assert!(stellarhosts_xml.contains(
+            "<loc>https://example.com/stellarhosts/Gamma</loc>\n  </url>"
+        ));
+
+        let exoplanets_xml = &first.entity_sitemaps["sitemap-exoplanets-1.xml"];
+        assert!(exoplanets_xml.contains(
+            "<loc>https://example.com/exoplanets/Alpha%20b</loc>\n    <lastmod>2024-05-06</lastmod>"
+        ));
+        assert!(exoplanets_xml.contains(
+            "<loc>https://example.com/exoplanets/Alpha%20c</loc>\n    <lastmod>2023-12-31</lastmod>"
+        ));
+        assert!(exoplanets_xml.contains(
+            "<loc>https://example.com/exoplanets/Gamma%20b</loc>\n  </url>"
+        ));
+
+        assert!(first.index.contains(
+            "https://example.com/sitemap-stellarhosts-1.xml</loc>\n    <lastmod>2025-02-03 10:00:00</lastmod>"
+        ));
+        assert!(first.index.contains(
+            "https://example.com/sitemap-exoplanets-1.xml</loc>\n    <lastmod>2025-02-03 10:00:00</lastmod>"
+        ));
+        assert!(!first.static_pages.contains("<lastmod>"));
+    }
+
+    #[test]
+    fn test_sitemap_missing_rowupdate_omits_lastmod() {
+        let stellarhosts_df = df! {
+            "hostname" => &["Solo"],
+        }
+        .unwrap();
+        let null_updates = df! {
+            "pl_name" => &["Solo b"],
+            "hostname" => &["Solo"],
+            "rowupdate" => &[None::<&str>],
+        }
+        .unwrap();
+        let missing_column = df! {
+            "pl_name" => &["Solo b"],
+            "hostname" => &["Solo"],
+        }
+        .unwrap();
+
+        for exoplanets_df in [&null_updates, &missing_column] {
+            let sitemaps = build_sitemaps(
+                "https://example.com",
+                &stellarhosts_df,
+                exoplanets_df,
+            )
+            .unwrap();
+            assert!(!sitemaps.index.contains("<lastmod>"));
+            assert!(!sitemaps.static_pages.contains("<lastmod>"));
+            for xml in sitemaps.entity_sitemaps.values() {
+                assert!(!xml.contains("<lastmod>"));
+            }
+        }
+    }
+
+    #[leptos::prelude::component]
+    fn TestLocaleSync() -> impl leptos::prelude::IntoView {
+        use crate::i18n::use_i18n;
+        use crate::locale::locale_from_path;
+        use leptos::prelude::GetUntracked;
+        use leptos_router::hooks::use_location;
+
+        let location = use_location();
+        let i18n = use_i18n();
+        i18n.set_locale_untracked(locale_from_path(
+            &location.pathname.get_untracked(),
+        ));
+        leptos::prelude::view! { <span></span> }
+    }
+
+    fn render_detail_page(uri: &str, state: ApiState) -> String {
+        use crate::components::exoplanet_detail::ExoplanetDetailPage;
+        use crate::components::stellarhost_detail::StellarHostDetailPage;
+        use crate::i18n::I18nContextProvider;
+        use leptos::prelude::*;
+        use leptos_router::SsrMode;
+        use leptos_router::components::{Route, Router, Routes};
+        use leptos_router::path;
+
+        let uri = uri.to_string();
+        std::thread::Builder::new()
+            .stack_size(16 * 1024 * 1024)
+            .spawn(move || {
+                let runtime = tokio::runtime::Builder::new_multi_thread()
+                    .worker_threads(2)
+                    .enable_all()
+                    .build()
+                    .expect("test runtime");
+                runtime.block_on(async move {
+                    let _ = crate::server::data::details::get_stellar_host_detail_cached(
+                        &state.stellarhosts_df,
+                        &state.host_detail_cache,
+                        &state.stellarhosts_metadata,
+                        "Kepler-22",
+                    )
+                    .await;
+                    tokio::task::LocalSet::new()
+                        .run_until(async move {
+                            let _ = leptos_axum::generate_route_list(
+                                || view! { <div/> },
+                            );
+                            let state_for_context = state.clone();
+                            let handler =
+                                leptos_axum::render_app_async_with_context(
+                                    move || {
+                                        provide_context(
+                                            state_for_context.clone(),
+                                        );
+                                    },
+                                    move || {
+                                        view! {
+                                            <html>
+                                                <head></head>
+                                                <body>
+                                                    <I18nContextProvider enable_cookie=false>
+                                                        <Router>
+                                                            <TestLocaleSync/>
+                                                            <Routes fallback=|| ()>
+                                                                <Route path=path!("/exoplanets/:pl_name") view=|| view! { <ExoplanetDetailPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/ja/exoplanets/:pl_name") view=|| view! { <ExoplanetDetailPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/zh-CN/exoplanets/:pl_name") view=|| view! { <ExoplanetDetailPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/stellarhosts/:hostname") view=|| view! { <StellarHostDetailPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/ja/stellarhosts/:hostname") view=|| view! { <StellarHostDetailPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/zh-CN/stellarhosts/:hostname") view=|| view! { <StellarHostDetailPage/> } ssr=SsrMode::Async/>
+                                                            </Routes>
+                                                        </Router>
+                                                    </I18nContextProvider>
+                                                </body>
+                                            </html>
+                                        }
+                                    },
+                                );
+                            let response = handler(
+                                Request::builder()
+                                    .uri(uri)
+                                    .body(Body::empty())
+                                    .unwrap(),
+                            )
+                            .await;
+                            let body = axum::body::to_bytes(
+                                response.into_body(),
+                                usize::MAX,
+                            )
+                            .await
+                            .unwrap();
+                            String::from_utf8(body.to_vec()).unwrap()
+                        })
+                        .await
+                })
+            })
+            .expect("render thread")
+            .join()
+            .expect("render thread panicked")
+    }
+
+    #[test]
+    fn locale_detail_pages_emit_noindex_only_outside_english() {
+        let state = create_test_state();
+        for (path, expected_noindex) in [
+            ("/exoplanets/Kepler-22%20b", false),
+            ("/ja/exoplanets/Kepler-22%20b", true),
+            ("/zh-CN/exoplanets/Kepler-22%20b", true),
+            ("/stellarhosts/Kepler-22", false),
+            ("/ja/stellarhosts/Kepler-22", true),
+            ("/zh-CN/stellarhosts/Kepler-22", true),
+        ] {
+            let html = render_detail_page(path, state.clone());
+            assert!(
+                html.contains("<h1"),
+                "expected rendered detail page for {path}: {html}"
+            );
+            assert_eq!(
+                html.contains("content=\"noindex\""),
+                expected_noindex,
+                "unexpected robots meta for {path}"
+            );
+        }
+    }
+
+    #[test]
+    fn stellarhost_detail_page_renders_single_h1_with_prose() {
+        let mut state = create_test_state();
+        let id = exo_core::selection::system_identifier("Kepler-22")
+            .expect("system identifier");
+        state.host_descriptions = Arc::new(HashMap::from([(
+            id,
+            crate::server::data::descriptions::render_description(
+                "# Kepler-22\n\nProse paragraph.",
+            ),
+        )]));
+        let html = render_detail_page("/stellarhosts/Kepler-22", state);
+        assert_eq!(html.matches("<h1").count(), 1, "html: {html}");
+        assert!(html.contains("<h2>Kepler-22</h2>"));
+        assert!(html.contains("Prose paragraph."));
     }
 }
