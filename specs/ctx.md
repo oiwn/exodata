@@ -1,6 +1,6 @@
 # Current Task Context
 
-**v0.5:** `pz6p`, `b3qo`, `itiy`, `6nu2` done (uncommitted). **v0.5 batch:** `rmb7`, `hemp`, `mtxz`, `yqrf` done (uncommitted). `lhge` done. **v0.5 release:** first `nixos.yml` run failed (cargo-leptos built with nixpkgs rustc 1.95); fixed by building everything with Rust 1.100.1 (rust-overlay bump), uncommitted. `zmrd` (CI once per stage) and `vnhv` (Node 24 actions) in approval. The agent may not run Playwright e2e here; the operator runs it. `htrx` is still a draft. Then `px65` (guided v0.5 deploy, code first, `DEPLOY.md` check; depends on both), which also covers 0017 step 8's DEPLOY.md part. Draft `pwot` awaits approval. Worktree `../exodata-wt-itiy` is merged and can be removed.
+**v0.5:** `pz6p`, `b3qo`, `itiy`, `6nu2` done (uncommitted). **v0.5 batch:** `rmb7`, `hemp`, `mtxz`, `yqrf` done (uncommitted). `lhge`, `zmrd`, `vnhv` done. **v0.5.0 is live** (commit `2d87453`, Rust 1.100.1 Nix build, 8 MiB tokio worker stacks after a detail-page SSR stack overflow; `nix-rollback` fixed). Tag `v0.5.1` on `2d87453` pending. The agent may not run Playwright e2e here; the operator runs it. `htrx` is still a draft. Then `px65` (guided v0.5 deploy, code first, `DEPLOY.md` check; depends on both), which also covers 0017 step 8's DEPLOY.md part. Draft `pwot` awaits approval. Worktree `../exodata-wt-itiy` is merged and can be removed.
 
 Current focus: [0017-hostinger-nixos-deployment](tasks/0017-hostinger-nixos-deployment.md) (draft), steps 7–8. Decisions recorded in its steps 2–7.
 

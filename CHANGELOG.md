@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-16 — Update GitHub Actions to Node 24 versions
+
+- GitHub Actions moved to Node 24 majors (`checkout`, `setup-node`, `upload-artifact`, `codecov-action` to v7) and floating refs pinned to release tags.
+- Task `vnhv`
+
+## 2026-12-16 — CI runs once: PR checks only, tag-only release build, nothing on push to main
+
+- CI no longer re-runs coverage and deps-audit on push to `main`; checks run locally (prek) and on PRs, and the Nix release build runs only on `v*` tags or manual dispatch.
+- Task `zmrd`
+
 ## 2026-12-16 — Homepage and table polish after v0.5 review
 
 - Homepage polish (one small pictogram per card, equal-height cards, gradient spectral circles, horizontal world cards) and tables without inner scroll or sticky header, with pagination on the toolbar row.
