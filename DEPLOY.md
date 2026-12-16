@@ -41,6 +41,16 @@ just nix-push-secrets
 Evaluate the flake only through Git-backed refs (for example `.#exodata-vps`);
 never use `path:.`, which copies Git-ignored credential files into the local Nix store.
 
+## CI Policy
+
+- Local prek hooks run on commit: fmt, clippy, tests, audit, typos.
+- A PR into `main` runs code-quality, tests, e2e, coverage, and deps-audit
+  (deps-audit only when Cargo files change).
+- Nothing runs on push to `main`.
+- `nixos.yml` builds only on `v*` tags or a manual
+  `gh workflow run nixos.yml --ref main`.
+- deps-audit also runs weekly.
+
 ## Deploy a CI-Built Commit
 
 CI builds on `v*` tags (`git tag v0.4.2 && git push origin v0.4.2`) or manually:

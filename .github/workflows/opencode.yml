@@ -24,12 +24,12 @@ jobs:
       issues: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Run opencode
-        uses: anomalyco/opencode/github@latest
+        uses: anomalyco/opencode/github@github-v1.2.28
         env:
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
         with:
@@ -52,7 +52,7 @@ jobs:
       issues: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -67,7 +67,7 @@ jobs:
           --force
 
       - name: Scan changed comments and create issues
-        uses: anomalyco/opencode/github@latest
+        uses: anomalyco/opencode/github@github-v1.2.28
         env:
           GITHUB_TOKEN: ${{ github.token }}
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}

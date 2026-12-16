@@ -5,7 +5,7 @@
   # crane v0.24.0
   inputs.crane.url = "github:ipetkov/crane/32daa78aa882b7a43c508d1d5a5ad18a7968d731";
   inputs.rust-overlay = {
-    url = "github:oxalica/rust-overlay/b70538330f20adc9665afa2976471eb5b85ebd1f";
+    url = "github:oxalica/rust-overlay/5c68049ceaec8a437a9b51c325e2f6fd40dedd94";
     inputs.nixpkgs.follows = "nixpkgs";
   };
 

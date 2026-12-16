@@ -16,9 +16,17 @@
   openssl,
 }:
 let
-  craneLib = (crane.mkLib pkgs).overrideToolchain (
-    p: p.rust-bin.stable."1.99.0".default.override { targets = [ "wasm32-unknown-unknown" ]; }
-  );
+  rustToolchain = pkgs.rust-bin.stable."1.100.1".default.override {
+    targets = [ "wasm32-unknown-unknown" ];
+  };
+  craneLib = (crane.mkLib pkgs).overrideToolchain (_: rustToolchain);
+
+  # nixpkgs' default rustPlatform (rustc 1.95) is too old for cargo-leptos
+  # 0.3.13's locked dependencies (cargo-util-schemas needs 1.97).
+  rustPlatformPinned = pkgs.makeRustPlatform {
+    cargo = rustToolchain;
+    rustc = rustToolchain;
+  };
 
   # Must match the wasm-bindgen version in Cargo.lock; the pinned nixpkgs is older.
   wasm-bindgen-cli = buildWasmBindgenCli rec {
@@ -37,7 +45,7 @@ let
   # 0.3.13 renames the split loader when its content changes (cargo-leptos
   # #658, #690), which hashed /pkg names rely on; nixpkgs stops at 0.3.11.
   # Settings follow nixpkgs' cargo-leptos package.
-  cargo-leptos = rustPlatform.buildRustPackage rec {
+  cargo-leptos = rustPlatformPinned.buildRustPackage rec {
     pname = "cargo-leptos";
     version = "0.3.13";
     src = fetchCrate {

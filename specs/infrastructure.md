@@ -13,6 +13,7 @@ General direction and durable deployment decisions. The concrete implementation 
 
 - Production runs on the NixOS VPS `exodata-vps`, declared in `infrastructure/nix/`.
 - CI (`.github/workflows/nixos.yml`) evaluates the flake and builds the app and host on `v*` tags or manual dispatch, pushing to Cachix; it never deploys.
+- **CI policy: each check runs once.** Local `prek` hooks run on commit; PRs into `main` run code-quality, tests, e2e, coverage, and deps-audit (on `Cargo.*` changes); **nothing runs on push to `main`**; deps-audit also runs weekly. Workflow actions use Node 24 majors, with floating refs pinned to release tags.
 - Deployment is manual via `just nix-deploy <rev>`; rollback via `just nix-rollback`.
 - Data and descriptions live under `/var/lib/exodata/` and are uploaded with `just nix-upload-data` and `just nix-upload-descriptions`.
 - Monitoring uses Grafana Alloy on the VPS shipping metrics and `exodata` journald logs to Grafana Cloud.
