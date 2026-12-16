@@ -76,7 +76,7 @@ nix-push-secrets:
 
 # Return the VPS to its previous NixOS generation.
 nix-rollback:
-  ssh {{nix_host}} "nixos-rebuild switch --rollback"
+  ssh {{nix_host}} "nix-env -p /nix/var/nix/profiles/system --rollback && /nix/var/nix/profiles/system/bin/switch-to-configuration switch"
 
 # Upload Parquet data and metadata TOML files, then restart the app.
 nix-upload-data:

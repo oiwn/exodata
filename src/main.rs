@@ -1,9 +1,16 @@
 #![recursion_limit = "256"]
 
 #[cfg(feature = "ssr")]
-#[tokio::main(flavor = "multi_thread", worker_threads = 4)]
-async fn main() {
-    start_server().await;
+fn main() {
+    // SSR of the exoplanet detail page overflowed tokio's default 2 MiB
+    // worker stack in the release build (v0.5.0 crash loop).
+    tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(4)
+        .thread_stack_size(8 * 1024 * 1024)
+        .enable_all()
+        .build()
+        .expect("failed to build tokio runtime")
+        .block_on(start_server());
 }
 
 #[cfg(not(feature = "ssr"))]
