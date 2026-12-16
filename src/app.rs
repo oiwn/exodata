@@ -6,6 +6,10 @@ use crate::components::{
     footer::VersionFooter,
     google_analytics::GoogleAnalytics,
     insights::{InsightDetailLazy, InsightsLazy},
+    learn::{
+        LearnGlossaryLazy, LearnMethodLazy, LearnMethodsLazy, LearnOverviewLazy,
+        LearnStarLazy, LearnStarsLazy, LearnWorldsLazy,
+    },
     navbar::Navbar,
     overview::OverviewLazy,
     stellarhost_detail::StellarHostDetailLazy,
@@ -39,6 +43,12 @@ pub fn shell(
             <head>
                 <meta charset="utf-8"/>
                 <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                <link rel="preconnect" href="https://fonts.googleapis.com"/>
+                <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
+                <link
+                    rel="stylesheet"
+                    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+                />
                 <script id=METADATA_SCRIPT_ID type="application/json">
                     {metadata_json}
                 </script>
@@ -59,6 +69,7 @@ pub fn shell(
 pub fn App() -> impl IntoView {
     provide_meta_context();
     provide_app_metadata_store();
+    let (is_routing, set_is_routing) = signal(false);
 
     view! {
         // injects a stylesheet into the document <head>
@@ -69,8 +80,10 @@ pub fn App() -> impl IntoView {
 
         <I18nContextProvider enable_cookie=false set_lang_attr_on_html=true>
             // content for this welcome page
-            <Router>
+            <Router set_is_routing=set_is_routing>
                 <LocaleSync/>
+                <RouteProgress is_routing=is_routing/>
+                <Backdrop/>
                 // Navigation bar (must be inside Router to use location)
                 <Navbar/>
 
@@ -100,6 +113,13 @@ pub fn App() -> impl IntoView {
                 <Route path=path!("/insights/:slug") view={Lazy::<InsightDetailLazy>::new()} ssr=SsrMode::Async/>
                 <Route path=StaticSegment("docs") view={Lazy::<DocsLazy>::new()} ssr=SsrMode::Async/>
                 <Route path=path!("/docs/:slug") view={Lazy::<DocsLazy>::new()} ssr=SsrMode::Async/>
+                <Route path=StaticSegment("learn") view={Lazy::<LearnOverviewLazy>::new()} ssr=SsrMode::Async/>
+                <Route path=path!("/learn/methods") view={Lazy::<LearnMethodsLazy>::new()} ssr=SsrMode::Async/>
+                <Route path=path!("/learn/methods/:slug") view={Lazy::<LearnMethodLazy>::new()} ssr=SsrMode::Async/>
+                <Route path=path!("/learn/stars") view={Lazy::<LearnStarsLazy>::new()} ssr=SsrMode::Async/>
+                <Route path=path!("/learn/stars/:slug") view={Lazy::<LearnStarLazy>::new()} ssr=SsrMode::Async/>
+                <Route path=path!("/learn/glossary") view={Lazy::<LearnGlossaryLazy>::new()} ssr=SsrMode::Async/>
+                <Route path=path!("/learn/worlds") view={Lazy::<LearnWorldsLazy>::new()} ssr=SsrMode::Async/>
                 <Route path=StaticSegment("about") view={Lazy::<AboutLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=StaticSegment("zh-CN") view={Lazy::<OverviewLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/zh-CN/stellarhosts") view={Lazy::<StellarHostsTableLazy>::new()} ssr=SsrMode::Async/>
@@ -110,6 +130,13 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/zh-CN/insights/:slug") view={Lazy::<InsightDetailLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/zh-CN/docs") view={Lazy::<DocsLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/zh-CN/docs/:slug") view={Lazy::<DocsLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/zh-CN/learn") view={Lazy::<LearnOverviewLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/zh-CN/learn/methods") view={Lazy::<LearnMethodsLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/zh-CN/learn/methods/:slug") view={Lazy::<LearnMethodLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/zh-CN/learn/stars") view={Lazy::<LearnStarsLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/zh-CN/learn/stars/:slug") view={Lazy::<LearnStarLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/zh-CN/learn/glossary") view={Lazy::<LearnGlossaryLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/zh-CN/learn/worlds") view={Lazy::<LearnWorldsLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/zh-CN/about") view={Lazy::<AboutLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=StaticSegment("ja") view={Lazy::<OverviewLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/ja/stellarhosts") view={Lazy::<StellarHostsTableLazy>::new()} ssr=SsrMode::Async/>
@@ -120,6 +147,13 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/ja/insights/:slug") view={Lazy::<InsightDetailLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/ja/docs") view={Lazy::<DocsLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/ja/docs/:slug") view={Lazy::<DocsLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/ja/learn") view={Lazy::<LearnOverviewLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/ja/learn/methods") view={Lazy::<LearnMethodsLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/ja/learn/methods/:slug") view={Lazy::<LearnMethodLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/ja/learn/stars") view={Lazy::<LearnStarsLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/ja/learn/stars/:slug") view={Lazy::<LearnStarLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/ja/learn/glossary") view={Lazy::<LearnGlossaryLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/ja/learn/worlds") view={Lazy::<LearnWorldsLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/ja/about") view={Lazy::<AboutLazy>::new()} ssr=SsrMode::Async/>
                     </Routes>
                 </main>
@@ -127,6 +161,30 @@ pub fn App() -> impl IntoView {
                 <VersionFooter/>
             </Router>
         </I18nContextProvider>
+    }
+}
+
+/// Thin accent bar at the top edge while client-side navigation runs.
+#[component]
+fn RouteProgress(#[prop(into)] is_routing: Signal<bool>) -> impl IntoView {
+    view! {
+        <div
+            class="route-progress"
+            class:route-progress--active=move || is_routing.get()
+            aria-hidden="true"
+        ></div>
+    }
+}
+
+/// Decorative fixed layers behind every page; styled in `style/components/backdrop.css`.
+#[component]
+fn Backdrop() -> impl IntoView {
+    view! {
+        <div class="backdrop" aria-hidden="true">
+            <div class="backdrop__grid"></div>
+            <div class="backdrop__voronoi"></div>
+            <div class="backdrop__grain"></div>
+        </div>
     }
 }
 

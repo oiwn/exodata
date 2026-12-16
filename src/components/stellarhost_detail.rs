@@ -1,7 +1,8 @@
 mod comparison;
 mod description;
-mod format;
+pub(crate) mod format;
 mod hero;
+mod highlights;
 mod page;
 mod planets;
 mod provenance;

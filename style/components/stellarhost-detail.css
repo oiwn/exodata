@@ -1,5 +1,5 @@
 .stellarhost-detail-page {
-  @apply min-h-screen bg-[linear-gradient(180deg,_#020617_0%,_#0f172a_45%,_#111827_100%)];
+  @apply min-h-screen;
 }
 
 .stellarhost-detail-page__container {
@@ -179,6 +179,22 @@
 
 .host-detail-section__source {
   @apply text-slate-300;
+}
+
+.host-highlights {
+  @apply rounded-[1.5rem] border border-amber-200/15 bg-slate-950/60 px-5 py-5 shadow-lg shadow-slate-950/30;
+}
+
+.host-highlights__title {
+  @apply text-xs uppercase tracking-[0.18em] text-amber-300;
+}
+
+.host-highlights__list {
+  @apply mt-3 grid gap-2 text-sm text-slate-300 md:grid-cols-2;
+}
+
+.host-highlights__item {
+  @apply rounded-xl border border-white/5 bg-white/4 px-3 py-2;
 }
 
 .host-detail-summary-grid {
@@ -373,7 +389,7 @@
   @apply max-w-3xl text-base leading-relaxed text-slate-300;
 }
 
-.host-description__prose h1 {
+.host-description__prose h2 {
   @apply mb-4 text-xl font-semibold tracking-tight text-white;
 }
 
@@ -383,4 +399,168 @@
 
 .host-description__prose strong {
   @apply font-semibold text-slate-100;
+}
+
+/* Shared on-demand source-details hint and card (used across detail pages). */
+.hint {
+  @apply relative inline-block;
+}
+
+.hint__trigger {
+  @apply inline-flex cursor-pointer items-center gap-2 rounded-sm text-left underline decoration-sky-400/50 decoration-dotted underline-offset-4 transition-colors hover:text-white hover:decoration-sky-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-300;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.hint__trigger[aria-expanded="true"] {
+  @apply text-white decoration-sky-200;
+}
+
+.hint__marker {
+  @apply text-xs text-sky-300;
+}
+
+.hint__card {
+  @apply mt-2 block w-full max-w-md rounded-2xl border border-slate-700 bg-slate-950 p-4 text-left text-sm text-slate-200 shadow-2xl shadow-black/50;
+}
+
+.hint[data-hint-ready="true"] > .hint__card {
+  display: none;
+}
+
+.hint[data-hint-ready="true"][data-open="true"] > .hint__card {
+  @apply absolute left-0 top-full z-40 mt-2 block;
+  width: min(26rem, calc(100vw - 2rem));
+}
+
+.hint[data-hint-ready="true"][data-open="true"] > .hint__card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -0.6rem;
+  height: 0.6rem;
+}
+
+.hint-card {
+  @apply space-y-3;
+}
+
+.hint-card__title {
+  @apply text-xs uppercase tracking-[0.18em] text-sky-300;
+}
+
+.hint-card__selection {
+  @apply text-sm font-medium text-white;
+}
+
+.hint-card__reason {
+  @apply text-xs leading-relaxed text-slate-400;
+}
+
+.hint-card__rows {
+  @apply max-h-80 space-y-2 overflow-y-auto pr-1;
+}
+
+.hint-card__row {
+  @apply rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2.5;
+}
+
+.hint-card__row--selected {
+  @apply border-amber-300/60 bg-amber-300/5;
+}
+
+.hint-card__row-head {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.hint-card__row-index {
+  @apply font-mono text-xs uppercase tracking-[0.12em] text-slate-500;
+}
+
+.hint-card__value {
+  @apply text-sm font-semibold text-white;
+}
+
+.hint-card__badge {
+  @apply ml-auto rounded-full border border-amber-300/50 bg-amber-300/10 px-2 py-0.5 text-[0.65rem] uppercase tracking-[0.16em] text-amber-200;
+}
+
+.hint-card__row-meta {
+  @apply mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400;
+}
+
+.hint-card__limit {
+  @apply text-amber-200;
+}
+
+.hint-card__ref-link {
+  @apply break-words text-sky-300 underline decoration-sky-400/40 underline-offset-2 hover:text-sky-200;
+}
+
+.hint-card__reference {
+  @apply min-w-0 break-words;
+}
+
+.hint-card__terms {
+  @apply flex flex-wrap gap-2;
+}
+
+.hint--term .hint__trigger {
+  @apply text-xs text-sky-200 decoration-sky-400/40;
+}
+
+.hint--term .hint__marker {
+  @apply text-[0.65rem];
+}
+
+.hint-card--term {
+  @apply w-full space-y-2 p-3;
+}
+
+.hint-card__term {
+  @apply text-xs font-semibold uppercase tracking-[0.14em] text-sky-300;
+}
+
+.hint-card__definition {
+  @apply text-xs leading-relaxed text-slate-300;
+}
+
+.hint-card__term-link {
+  @apply inline-block text-xs text-sky-300 underline decoration-sky-400/40 underline-offset-2 hover:text-sky-200;
+}
+
+.hint-card__distinct {
+  @apply mt-2 space-y-1.5;
+}
+
+.hint-card__distinct-item {
+  @apply flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-2 text-xs;
+}
+
+.hint-card__distinct-value {
+  @apply font-semibold text-white;
+}
+
+.hint-card__distinct-count {
+  @apply text-slate-400;
+}
+
+.hint-card__distinct-sources {
+  @apply w-full break-words text-slate-500;
+}
+
+.hint-qualifiers {
+  @apply mt-2 flex flex-wrap gap-1.5;
+}
+
+.hint-qualifiers:empty {
+  display: none;
+}
+
+.hint-qualifier {
+  @apply inline-flex rounded-full border border-amber-300/40 bg-amber-300/10 px-2 py-0.5 text-[0.65rem] uppercase tracking-[0.14em] text-amber-200;
 }

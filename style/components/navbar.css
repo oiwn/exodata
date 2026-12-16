@@ -1,0 +1,89 @@
+/* Top navigation bar, mobile menu overlay, and language switcher. */
+
+.navbar {
+  @apply bg-slate-900/80 backdrop-blur-sm border-b border-purple-500/20 sticky top-0 z-50;
+}
+
+.navbar__container {
+  @apply container mx-auto px-4;
+}
+
+.navbar__row {
+  @apply flex justify-between items-center h-16;
+}
+
+.navbar__brand-text {
+  @apply text-xl md:text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400;
+}
+
+.navbar__links {
+  @apply hidden md:flex space-x-2 text-gray-300;
+}
+
+.navbar__link {
+  @apply px-4 py-2 rounded-lg transition-all duration-200 hover:bg-white/10;
+}
+
+.navbar__link--active {
+  @apply px-4 py-2 rounded-lg bg-white/20 text-purple-300 font-semibold;
+}
+
+.navbar__icon-link {
+  @apply flex items-center justify-center w-10 h-10 rounded-lg text-gray-300 transition-all duration-200 hover:bg-white/10 hover:text-white;
+}
+
+.navbar__toggle {
+  @apply md:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-white/10 transition-colors;
+}
+
+.navbar__mobile-overlay {
+  @apply fixed inset-0 z-50 md:hidden;
+}
+
+.navbar__backdrop {
+  @apply absolute inset-0 bg-slate-900/95 backdrop-blur-md;
+}
+
+.navbar__mobile-content {
+  @apply relative z-10 flex flex-col h-full;
+}
+
+.navbar__mobile-header {
+  @apply flex items-center justify-between px-4 h-16 border-b border-purple-500/20;
+}
+
+.navbar__mobile-brand {
+  @apply text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400;
+}
+
+.navbar__close {
+  @apply flex items-center justify-center w-10 h-10 rounded-lg hover:bg-white/10 transition-colors;
+}
+
+.navbar__mobile-links {
+  @apply flex-1 flex flex-col items-center justify-center space-y-4 px-6;
+}
+
+.navbar__mobile-link {
+  @apply text-xl font-medium text-gray-300 hover:text-purple-400 py-3 px-6 rounded-lg hover:bg-white/5 w-full text-center transition-colors;
+}
+
+.navbar__mobile-link--active {
+  @apply text-xl font-medium text-purple-300 bg-white/10 py-3 px-6 rounded-lg w-full text-center;
+}
+
+.navbar__mobile-github {
+  @apply inline-flex items-center gap-3;
+}
+
+.language-switcher {
+  @apply flex items-center gap-0.5 rounded-lg border border-slate-700 bg-slate-950/60 p-1;
+}
+
+.language-switcher__option {
+  @apply rounded-md px-2.5 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:bg-white/10 hover:text-white;
+}
+
+.language-switcher__option--active {
+  @apply rounded-md bg-purple-500/25 px-2.5 py-1.5 text-xs font-semibold text-purple-200;
+}

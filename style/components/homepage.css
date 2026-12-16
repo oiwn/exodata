@@ -1,0 +1,386 @@
+/* Homepage layout, instrument panels, recent-updates tape, and science blocks. */
+
+/* --- Hero content (decorative layers stay in backdrop.css) --- */
+
+.home-hero__container {
+  @apply container mx-auto px-4 py-16;
+}
+
+.home-hero__body {
+  @apply text-center space-y-4;
+}
+
+.home-hero__title {
+  @apply text-5xl font-bold md:text-6xl;
+}
+
+.home-hero__subtitle {
+  @apply block max-w-2xl mx-auto rounded-lg text-xl text-gray-300 transition-colors hover:text-white focus:outline-none focus:ring-2 focus:ring-purple-400;
+}
+
+/* --- Stat tiles --- */
+
+.stat-tile-grid {
+  @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6;
+}
+
+.stat-tile-link {
+  @apply block h-full rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-4 focus-visible:ring-offset-surface;
+}
+
+.stat-tile {
+  @apply relative h-full overflow-hidden rounded-card bg-panel/50 backdrop-blur-sm border border-border p-6 transition-all duration-300 hover:scale-105 hover:border-border-strong hover:shadow-2xl hover:shadow-purple-500/20;
+}
+
+.stat-tile__glow {
+  @apply pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-10;
+}
+
+.stat-tile__content {
+  @apply relative z-10;
+}
+
+.stat-tile__top {
+  @apply flex items-start justify-between mb-4;
+}
+
+.stat-tile__icon {
+  @apply text-5xl filter drop-shadow-lg;
+}
+
+.stat-tile__live {
+  @apply px-3 py-1 rounded-full text-white text-xs font-bold;
+}
+
+.stat-tile__label {
+  @apply text-sm font-medium text-muted uppercase tracking-wider mb-2;
+}
+
+.stat-tile__value {
+  @apply text-3xl font-bold text-white mb-2 font-mono tabular-nums;
+}
+
+.stat-tile__unit {
+  @apply text-xs text-muted-faint;
+}
+
+/* --- Distribution panels --- */
+
+.stat-section {
+  @apply h-full rounded-card bg-panel/50 backdrop-blur-sm border border-border p-8 hover:border-border-strong transition-all duration-300;
+}
+
+.stat-section__header {
+  @apply flex items-center gap-3 mb-6;
+}
+
+.stat-section__icon {
+  @apply text-4xl;
+}
+
+.stat-section__title {
+  @apply text-2xl font-bold text-white;
+}
+
+.stat-section__subtitle {
+  @apply text-sm text-muted;
+}
+
+.stat-section__list {
+  @apply space-y-3;
+}
+
+.stat-row__header {
+  @apply flex justify-between items-center mb-2;
+}
+
+.stat-row__label {
+  @apply text-sm font-medium text-text-soft group-hover:text-white transition-colors;
+}
+
+.stat-row__values {
+  @apply flex items-center gap-3;
+}
+
+.stat-row__percent {
+  @apply text-xs text-muted-faint font-mono tabular-nums;
+}
+
+.stat-row__count {
+  @apply font-bold text-white font-mono tabular-nums min-w-[4rem] text-right;
+}
+
+.stat-row__track {
+  @apply h-2 bg-border rounded-full overflow-hidden;
+}
+
+.stat-row__bar {
+  @apply h-full rounded-full transition-all duration-500 ease-instrument;
+}
+
+/* --- Recently updated planets tape --- */
+
+.recent-tape {
+  @apply overflow-hidden rounded-card border border-border bg-surface-raised/60 backdrop-blur-sm;
+}
+
+.recent-tape__head {
+  @apply flex flex-wrap items-center gap-3 border-b border-border/70 px-5 py-3;
+}
+
+.recent-tape__live {
+  @apply relative inline-block h-2 w-2 rounded-full bg-positive;
+  box-shadow: 0 0 0.6rem rgb(110 231 183 / 0.7);
+}
+
+.recent-tape__title {
+  @apply font-mono text-xs font-semibold uppercase tracking-[0.18em] text-text-soft;
+}
+
+.recent-tape__refresh {
+  @apply ml-auto font-mono text-xs text-muted;
+}
+
+.recent-tape__viewport {
+  @apply overflow-hidden py-3;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+
+.recent-tape__track {
+  display: flex;
+  width: max-content;
+}
+
+.recent-tape__group {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.recent-tape__item {
+  @apply flex items-baseline gap-2 whitespace-nowrap rounded-md px-5 py-1 text-sm text-text-soft transition-colors hover:text-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary;
+}
+
+.recent-tape__name {
+  @apply font-medium;
+}
+
+.recent-tape__date {
+  @apply font-mono text-xs tabular-nums text-muted-faint;
+}
+
+/* --- Homepage science blocks --- */
+
+.home-blocks {
+  @apply space-y-10;
+}
+
+.home-block {
+  @apply rounded-card border border-border bg-panel/40 p-6 backdrop-blur-sm md:p-8;
+}
+
+.home-block__head {
+  @apply mb-6 flex flex-wrap items-end justify-between gap-4;
+}
+
+.home-block__copy {
+  @apply max-w-3xl;
+}
+
+.home-block__title {
+  @apply mb-2 text-2xl font-semibold tracking-tight text-white md:text-3xl;
+}
+
+.home-block__body {
+  @apply text-sm leading-6 text-text-soft md:text-base md:leading-7;
+}
+
+.home-block__more {
+  @apply inline-flex items-center whitespace-nowrap rounded-lg border border-accent/40 bg-accent/10 px-3 py-1.5 text-sm font-medium text-accent-soft transition-colors hover:border-accent hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent;
+}
+
+.home-block__cards {
+  @apply grid items-stretch gap-4;
+}
+
+.home-block__cards--four {
+  @apply grid-cols-1 sm:grid-cols-2 lg:grid-cols-4;
+}
+
+.home-block__cards--three {
+  @apply grid-cols-1 sm:grid-cols-2 lg:grid-cols-3;
+}
+
+.home-block__cards--seven {
+  @apply grid-cols-1 sm:grid-cols-2 lg:grid-cols-7;
+}
+
+.home-block__cards--chips {
+  @apply flex flex-wrap gap-2;
+}
+
+.home-card {
+  @apply flex h-full flex-col gap-2 rounded-xl border border-border/80 bg-surface-raised/50 p-4 text-left transition-colors hover:border-border-strong hover:bg-panel/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent;
+}
+
+.home-card__art {
+  @apply mb-1 flex aspect-square w-full items-center justify-center text-accent-cyan;
+}
+
+/* Method cards: pictogram on the left, title and count stacked on the right. */
+.home-card--method {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.75rem;
+  row-gap: 0.125rem;
+  align-content: center;
+  @apply py-3;
+}
+
+.home-card--method .home-card__art {
+  @apply mb-0 h-9 w-9 self-center;
+  aspect-ratio: auto;
+  grid-row: span 2;
+}
+
+.home-card--star {
+  @apply items-center text-center;
+}
+
+.home-card__fact {
+  @apply flex items-start gap-2;
+}
+
+.home-card__bullet {
+  @apply font-mono leading-6 text-accent-cyan;
+}
+
+.star-swatch {
+  display: block;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 35% 35%,
+    #ffffff 0%,
+    var(--star-color) 70%
+  );
+}
+
+.home-card__title {
+  @apply text-base font-semibold leading-6 text-white;
+}
+
+.home-card__line {
+  @apply text-sm leading-6 text-muted;
+}
+
+.home-card__meta {
+  @apply font-mono text-xs tabular-nums text-accent-cyan;
+}
+
+.home-card__meta--muted {
+  @apply text-muted-faint;
+}
+
+.home-card__letter {
+  @apply text-2xl font-semibold leading-none text-white;
+}
+
+.glossary-chip {
+  @apply rounded-full border border-border bg-surface/40 px-3 py-1.5 text-sm text-accent-soft transition-colors hover:border-accent/50 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent;
+}
+
+/* --- Loading and error states --- */
+
+.home-loading__spinner {
+  @apply animate-spin rounded-full h-20 w-20 border-t-4 border-b-4 border-purple-500;
+}
+
+.home-loading__icon {
+  @apply absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-4xl;
+}
+
+.home-error {
+  @apply max-w-2xl mx-auto mt-10 bg-red-900/50 border-2 border-red-500 text-red-100 px-6 py-4 rounded-xl backdrop-blur-sm;
+}
+
+/* --- Motion --- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .stat-tile-grid > .stat-tile-item {
+    animation: stat-tile-enter 0.55s var(--ease-instrument) both;
+  }
+
+  .stat-tile-grid > .stat-tile-item:nth-child(1) {
+    animation-delay: 0ms;
+  }
+
+  .stat-tile-grid > .stat-tile-item:nth-child(2) {
+    animation-delay: 90ms;
+  }
+
+  .stat-tile-grid > .stat-tile-item:nth-child(3) {
+    animation-delay: 180ms;
+  }
+
+  .stat-tile-grid > .stat-tile-item:nth-child(4) {
+    animation-delay: 270ms;
+  }
+
+  .recent-tape__track {
+    animation: recent-tape-scroll 70s linear infinite;
+  }
+
+  .recent-tape__track:hover {
+    animation-play-state: paused;
+  }
+
+  .recent-tape__live::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    background: var(--color-positive);
+    animation: recent-tape-ping 2.4s ease-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recent-tape__group[aria-hidden="true"] {
+    display: none;
+  }
+
+  .recent-tape__viewport {
+    overflow-x: auto;
+    mask-image: none;
+  }
+}
+
+@keyframes stat-tile-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.8rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes recent-tape-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes recent-tape-ping {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(3);
+    opacity: 0;
+  }
+}

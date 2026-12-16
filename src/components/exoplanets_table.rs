@@ -1,3 +1,5 @@
 mod page;
 
-pub use page::{ExoplanetsTableLazy, ExoplanetsTablePage};
+pub use page::{
+    DEFAULT_EXOPLANETS_COLUMNS, ExoplanetsTableLazy, ExoplanetsTablePage,
+};

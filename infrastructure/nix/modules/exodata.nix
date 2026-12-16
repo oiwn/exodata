@@ -24,6 +24,8 @@
       LEPTOS_ENV = "PROD";
       EXO_DATA_DIR = "/var/lib/exodata/data";
       EXO_CONTENT_DIR = "/var/lib/exodata/content";
+      # Public Google Analytics measurement ID (rendered into every page).
+      LEPTOS_GA_ID = "G-MHKPES88ZJ";
     };
 
     serviceConfig = {

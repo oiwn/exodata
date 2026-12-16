@@ -90,15 +90,13 @@ Only when the task includes updating deployed data, continue after successful
 verification with:
 
 ```bash
-just ansible-upload-data
-just ansible-deploy
+just nix-upload-data
 ```
 
-Ansible requires `infrastructure/ansible/.env` with `DROPLET_IP` configured.
-Check configuration availability without printing credentials. Upload generated
-Parquet/TOML files, not VOTables. The application loads data at startup, so
-upload alone does not refresh the running app. Use `just ansible-status` and
-`just ansible-logs` to inspect the result of an authorized deployment.
+`nix-upload-data` syncs generated Parquet/TOML files (not VOTables) to the
+NixOS VPS and restarts the `exodata` service. To inspect the result of an
+authorized deployment, use `ssh exodata-vps systemctl status exodata` and
+`ssh exodata-vps journalctl -u exodata -n 100 --no-pager`.
 
 Use [DEPLOY.md](../../../DEPLOY.md) for operational details. Neither this skill
 nor a successful local conversion grants additional deployment or Git permissions.

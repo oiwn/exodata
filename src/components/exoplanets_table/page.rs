@@ -3,7 +3,7 @@ use crate::components::catalog_table::{
     CatalogTablePageHeader, CatalogTablePageShell, CatalogTableResult,
     catalog_not_found_view,
 };
-use crate::components::column_selector::ColumnSelector;
+use crate::components::column_selector::{ColumnPreset, ColumnSelector};
 use crate::components::loading_overlay::LoadingOverlay;
 use crate::i18n::*;
 use crate::locale::localized_path;
@@ -20,7 +20,7 @@ use leptos_router::hooks::{use_navigate, use_query_map};
 use leptos_router::lazy_route;
 
 const EXOPLANETS_BASE_PATH: &str = "/exoplanets";
-const DEFAULT_EXOPLANETS_COLUMNS: [&str; 8] = [
+pub const DEFAULT_EXOPLANETS_COLUMNS: [&str; 8] = [
     "pl_name",
     "hostname",
     "discoverymethod",
@@ -29,6 +29,36 @@ const DEFAULT_EXOPLANETS_COLUMNS: [&str; 8] = [
     "pl_rade",
     "pl_bmasse",
     "rowupdate",
+];
+const EXOPLANET_PRESET_DISCOVERY_COLUMNS: [&str; 7] = [
+    "pl_name",
+    "hostname",
+    "discoverymethod",
+    "disc_year",
+    "disc_facility",
+    "disc_telescope",
+    "disc_refname",
+];
+const EXOPLANET_PRESET_ORBIT_COLUMNS: [&str; 8] = [
+    "pl_name",
+    "hostname",
+    "pl_orbper",
+    "pl_orbsmax",
+    "pl_orbeccen",
+    "pl_orbincl",
+    "pl_orblper",
+    "pl_tranmid",
+];
+const EXOPLANET_PRESET_PHYSICAL_COLUMNS: [&str; 9] = [
+    "pl_name",
+    "hostname",
+    "pl_rade",
+    "pl_bmasse",
+    "pl_dens",
+    "pl_eqt",
+    "pl_insol",
+    "st_teff",
+    "st_mass",
 ];
 
 fn navigate_exoplanets(
@@ -68,6 +98,7 @@ pub fn ExoplanetsTablePage() -> impl IntoView {
             q.get("order").as_deref(),
             q.get("columns").as_deref(),
             q.get("filter").as_deref(),
+            q.get("exact").as_deref(),
             &DEFAULT_EXOPLANETS_COLUMNS,
         )
     });
@@ -103,6 +134,7 @@ pub fn ExoplanetsTablePage() -> impl IntoView {
         initial.state.sort_order,
         initial.state.columns,
         initial.state.filter,
+        initial.state.exact,
     );
     Effect::new(move |_| {
         let query = query_map.with(|q| {
@@ -112,6 +144,7 @@ pub fn ExoplanetsTablePage() -> impl IntoView {
                 q.get("order").as_deref(),
                 q.get("columns").as_deref(),
                 q.get("filter").as_deref(),
+                q.get("exact").as_deref(),
                 &DEFAULT_EXOPLANETS_COLUMNS,
             )
         });
@@ -146,9 +179,10 @@ pub fn ExoplanetsTablePage() -> impl IntoView {
                 table_state.sort_order.get(),
                 fetch_columns.get(),
                 table_state.filter_text.get(),
+                table_state.exact_filter.get(),
             )
         },
-        move |(page, sort_col, order, columns, filter)| async move {
+        move |(page, sort_col, order, columns, filter, exact)| async move {
             let columns_param = if columns.is_empty() {
                 None
             } else {
@@ -166,6 +200,7 @@ pub fn ExoplanetsTablePage() -> impl IntoView {
                 Some(order),
                 columns_param,
                 filter_param,
+                exact,
             )
             .await
         },
@@ -263,6 +298,23 @@ pub fn ExoplanetsTablePage() -> impl IntoView {
         }
     });
 
+    let on_exact_change = Callback::new({
+        let navigate = navigate.clone();
+        move |exact: bool| {
+            let query = table_state.query().with_exact(exact);
+            table_state.set_query(query.clone());
+            navigate_exoplanets(
+                &navigate,
+                &query,
+                NavigateOptions {
+                    scroll: false,
+                    ..Default::default()
+                },
+                i18n.get_locale_untracked(),
+            );
+        }
+    });
+
     let on_page_change = Callback::new({
         let navigate = navigate.clone();
         move |page: usize| {
@@ -293,6 +345,25 @@ pub fn ExoplanetsTablePage() -> impl IntoView {
         }
     });
 
+    let column_presets = vec![
+        ColumnPreset::new(
+            t_string!(i18n, table_controls.preset_basic),
+            &DEFAULT_EXOPLANETS_COLUMNS,
+        ),
+        ColumnPreset::new(
+            t_string!(i18n, table_controls.preset_discovery),
+            &EXOPLANET_PRESET_DISCOVERY_COLUMNS,
+        ),
+        ColumnPreset::new(
+            t_string!(i18n, table_controls.preset_orbit),
+            &EXOPLANET_PRESET_ORBIT_COLUMNS,
+        ),
+        ColumnPreset::new(
+            t_string!(i18n, table_controls.preset_physical),
+            &EXOPLANET_PRESET_PHYSICAL_COLUMNS,
+        ),
+    ];
+
     view! {
         <CatalogTableMeta
             title=crate::metadata_helpers::exoplanets_title()
@@ -313,6 +384,7 @@ pub fn ExoplanetsTablePage() -> impl IntoView {
                 on_change=on_columns_change
                 is_open=selector_is_open
                 on_toggle=Callback::new(move |state| set_selector_is_open.set(state))
+                presets=column_presets
             />
 
             <div class="catalog-table-page__content">
@@ -340,6 +412,7 @@ pub fn ExoplanetsTablePage() -> impl IntoView {
                                     can_go_next=can_go_next()
                                     on_sort=on_sort
                                     on_filter_commit=on_filter_commit
+                                    on_exact_change=on_exact_change
                                     on_prev_page=on_prev_page
                                     on_next_page=on_next_page
                                     on_page_change=on_page_change

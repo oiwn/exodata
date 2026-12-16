@@ -1,6 +1,10 @@
 use crate::i18n::*;
 use crate::locale::localized_path;
 use crate::structured_data::{StructuredData, collection_page_schema};
+use crate::table::browser;
+use crate::table::view_export::{
+    CSV_MIME_TYPE, JSON_MIME_TYPE, export_csv, export_json,
+};
 use crate::table::{
     PaginationLinks, Table, TablePaginationState, TableQuerySignals,
     build_column_model,
@@ -12,9 +16,11 @@ use crate::{
 use exo_types::metadata::ColumnMetadata;
 use leptos::error::Errors;
 use leptos::prelude::*;
+use leptos::serde_json::Value;
 use leptos_meta::{Link, Meta, Title};
 use leptos_router::components::A;
 use std::collections::HashMap;
+use std::time::Duration;
 
 #[component]
 pub fn CatalogTableMeta(
@@ -144,6 +150,86 @@ pub fn CatalogTablePaginationControls(
 }
 
 #[component]
+pub fn CatalogTableActions(
+    rows: Vec<Value>,
+    columns: Vec<String>,
+    page: usize,
+    collection: &'static str,
+) -> impl IntoView {
+    let i18n = use_i18n();
+    let (copied, set_copied) = signal(false);
+
+    let csv_columns = columns.clone();
+    let csv_rows = rows.clone();
+    let on_csv = move |_| {
+        let content = export_csv(&csv_columns, &csv_rows);
+        let filename = format!("{collection}-page-{page}.csv");
+        browser::download_file(&filename, CSV_MIME_TYPE, &content);
+    };
+
+    let json_columns = columns;
+    let json_rows = rows;
+    let on_json = move |_| {
+        let Ok(content) = export_json(&json_columns, &json_rows) else {
+            return;
+        };
+        let filename = format!("{collection}-page-{page}.json");
+        browser::download_file(&filename, JSON_MIME_TYPE, &content);
+    };
+
+    let on_copy = move |_| {
+        let url = browser::current_url();
+        if url.is_empty() || !browser::copy_text(&url) {
+            return;
+        }
+        set_copied.set(true);
+        set_timeout(move || set_copied.set(false), Duration::from_millis(1800));
+    };
+
+    view! {
+        <div
+            class="catalog-table-actions"
+            role="group"
+            aria-label=t_string!(i18n, table_controls.export_actions)
+        >
+            <button
+                type="button"
+                class="catalog-table-action-button"
+                title=t_string!(i18n, table_controls.export_csv_title)
+                on:click=on_csv
+            >
+                {t!(i18n, table_controls.export_csv)}
+            </button>
+            <button
+                type="button"
+                class="catalog-table-action-button"
+                title=t_string!(i18n, table_controls.export_json_title)
+                on:click=on_json
+            >
+                {t!(i18n, table_controls.export_json)}
+            </button>
+            <button
+                type="button"
+                class=move || if copied.get() {
+                    "catalog-table-action-button catalog-table-action-button--copied"
+                } else {
+                    "catalog-table-action-button"
+                }
+                title=t_string!(i18n, table_controls.copy_link_title)
+                aria-live="polite"
+                on:click=on_copy
+            >
+                {move || if copied.get() {
+                    t_string!(i18n, table_controls.copied)
+                } else {
+                    t_string!(i18n, table_controls.copy_link)
+                }}
+            </button>
+        </div>
+    }
+}
+
+#[component]
 pub fn CatalogTableResult(
     data: TableData,
     table_state: TableQuerySignals,
@@ -153,6 +239,7 @@ pub fn CatalogTableResult(
     can_go_next: bool,
     on_sort: Callback<String>,
     on_filter_commit: Callback<String>,
+    on_exact_change: Callback<bool>,
     on_prev_page: Callback<()>,
     on_next_page: Callback<()>,
     on_page_change: Callback<usize>,
@@ -184,6 +271,10 @@ pub fn CatalogTableResult(
         crate::locale::strip_locale_prefix(base_path) == "/exoplanets";
     let model =
         build_column_model(&all_columns, &table_state.selected_columns.get());
+    let export_columns = model.display_columns.clone();
+    let export_rows = data.rows.clone();
+    let export_page = data.page;
+    let export_collection = base_path.trim_start_matches('/');
     let mut column_links =
         HashMap::from([(link_column.to_string(), link_base.to_string())]);
     column_links.extend(
@@ -194,11 +285,20 @@ pub fn CatalogTableResult(
 
     view! {
         <div class="space-y-6">
-            <CatalogTablePaginationControls
-                state=pagination_state
-                on_prev=on_prev_page
-                on_next=on_next_page
-            />
+            <div class="catalog-table-toolbar">
+                <CatalogTablePaginationControls
+                    state=pagination_state
+                    on_prev=on_prev_page
+                    on_next=on_next_page
+                />
+
+                <CatalogTableActions
+                    rows=export_rows
+                    columns=export_columns
+                    page=export_page
+                    collection=export_collection
+                />
+            </div>
 
             <Table
                 data=data
@@ -212,6 +312,8 @@ pub fn CatalogTableResult(
                 filter_input=table_state.filter_input
                 set_filter_input=table_state.set_filter_input
                 on_filter_commit=on_filter_commit
+                exact_filter=table_state.exact_filter
+                on_exact_change=on_exact_change
                 column_links=column_links
             />
 
@@ -226,6 +328,7 @@ pub fn CatalogTableResult(
                     table_state.sort_order.get(),
                     table_state.selected_columns.get(),
                     table_state.filter_text.get(),
+                    table_state.exact_filter.get(),
                     on_page_change,
                 )
             />
@@ -234,6 +337,7 @@ pub fn CatalogTableResult(
     .into_any()
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn pagination_links_view(
     base_url: String,
     pagination_state: TablePaginationState,
@@ -241,6 +345,7 @@ pub fn pagination_links_view(
     sort_order: String,
     columns: Vec<String>,
     filter: String,
+    exact: bool,
     on_page_change: Callback<usize>,
 ) -> AnyView {
     view! {
@@ -252,6 +357,7 @@ pub fn pagination_links_view(
             sort_order=sort_order
             columns=columns
             filter=filter
+            exact=exact
             on_page_change=on_page_change
         />
     }

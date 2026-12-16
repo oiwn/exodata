@@ -110,6 +110,7 @@ pub async fn get_stellar_host_detail_cached(
                 .map(into_stable_value_summary),
             distance: canonical.system.distance.map(into_numeric_field_summary),
             parallax: canonical.system.parallax.map(into_numeric_field_summary),
+            highlights: Vec::new(),
         },
         star: crate::server::functions::HostStarSummary {
             spectype: canonical.star.spectype.map(into_categorical_field_summary),
@@ -123,6 +124,13 @@ pub async fn get_stellar_host_detail_cached(
                 .metallicity
                 .map(into_numeric_field_summary),
             logg: canonical.star.logg.map(into_numeric_field_summary),
+            selection: canonical.star.selection.map(|selection| {
+                crate::server::functions::HostRecordSelection {
+                    populated_fields: selection.populated_fields,
+                    total_fields: selection.total_fields,
+                    tied_best_rows: selection.tied_best_rows,
+                }
+            }),
         },
         provenance: crate::server::functions::HostProvenanceSummary {
             record_count: canonical.provenance.record_count,

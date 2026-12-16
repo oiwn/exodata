@@ -15,6 +15,8 @@ Uncommitted possibilities and remaining gaps. Current behavior belongs in techni
 - [ ] Extend row-to-JSON dtype support where required: unsupported types currently become null. Evaluate conversion efficiency with representative data.
 - [ ] Align startup prewarm query columns with the explicit first-page UI fetch if measurements confirm redundant cache misses (#27).
 
+^^^ add the idea. for some exoplanets/stellarhosts - user seeeded prose. I.e. user defined hints what to write about the subject.
+
 ## Routing and Documentation
 
 - [ ] Preserve locale prefixes on remaining detail back links; catalog pagination/filter/entity navigation already preserves locale.

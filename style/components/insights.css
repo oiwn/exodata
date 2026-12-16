@@ -1,5 +1,5 @@
 .insights-page {
-  @apply min-h-screen bg-[linear-gradient(180deg,_#020617_0%,_#0f172a_38%,_#111827_100%)];
+  @apply min-h-screen;
 }
 
 .insights-page__container {
@@ -200,4 +200,8 @@
 
 .insight-data-panel__cell--rank {
   @apply font-semibold text-sky-300;
+}
+
+.insight-data-panel__link {
+  @apply text-cyan-300 hover:text-cyan-200 hover:underline transition-colors;
 }

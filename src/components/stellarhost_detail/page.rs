@@ -8,10 +8,12 @@ use leptos_router::lazy_route;
 use super::comparison::StarScaleComparisonSection;
 use super::description::DescriptionSection;
 use super::hero::HostHeroSection;
+use super::highlights::HostHighlightsSection;
 use super::planets::PlanetsSection;
 use super::provenance::ProvenanceSection;
 use super::summary::CanonicalSummarySection;
 use crate::error_template::{AppError, app_error_view};
+use crate::i18n::{Locale, use_i18n};
 use crate::metadata_helpers::{
     canonical_url, decode_path_segment, encode_path_segment,
     stellarhost_detail_description, stellarhost_detail_title,
@@ -37,6 +39,8 @@ impl LazyRoute for StellarHostDetailLazy {
 
 #[component]
 pub fn StellarHostDetailPage() -> impl IntoView {
+    let i18n = use_i18n();
+    let noindex = !matches!(i18n.get_locale_untracked(), Locale::en);
     let params = use_params_map();
     let hostname = Memo::new(move |_| {
         let raw = params.read().get("hostname").unwrap_or_default();
@@ -82,6 +86,7 @@ pub fn StellarHostDetailPage() -> impl IntoView {
                             (Some(Ok(Some(host))), Some(Ok(planets))) => view! {
                                 <Title text=stellarhost_detail_title(&host)/>
                                 <Meta name="description" content=stellarhost_detail_description(&host)/>
+                                {noindex.then(|| view! { <Meta name="robots" content="noindex"/> })}
                                 <Link rel="canonical" href=canonical_url(&format!("/stellarhosts/{}", encode_path_segment(&host.hostname)))/>
                                 <StructuredData value=stellarhost_dataset_schema(&host)/>
                                 <div class="stellarhost-detail-page">
@@ -92,6 +97,7 @@ pub fn StellarHostDetailPage() -> impl IntoView {
                                     </A>
                                 <div class="stellarhost-detail-page__content">
                                     <HostHeroSection host=host.clone() />
+                                    <HostHighlightsSection highlights=host.system.highlights.clone() />
                                     <CanonicalSummarySection host=host.clone() />
                                     <StarScaleComparisonSection host=host.clone() />
                                     <PlanetsSection planets=planets />

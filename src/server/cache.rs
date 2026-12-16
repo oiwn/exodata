@@ -29,6 +29,7 @@ pub struct TableCacheKey {
     pub order: SortOrder,
     pub columns: Option<Vec<String>>,
     pub filter: Option<String>,
+    pub exact: bool,
 }
 
 /// Cached table payload.
@@ -69,6 +70,24 @@ pub fn normalize_table_cache_key(
     columns: Option<Vec<String>>,
     filter: Option<String>,
 ) -> TableCacheKey {
+    normalize_table_cache_key_with_exact(
+        table, page, limit, sort_by, order, columns, filter, false,
+    )
+}
+
+/// Normalize raw table query parameters, including the exact-match mode, into
+/// a stable cache key.
+#[allow(clippy::too_many_arguments)]
+pub fn normalize_table_cache_key_with_exact(
+    table: TableKind,
+    page: usize,
+    limit: usize,
+    sort_by: Option<String>,
+    order: Option<String>,
+    columns: Option<Vec<String>>,
+    filter: Option<String>,
+    exact: bool,
+) -> TableCacheKey {
     let page = if page == 0 { 1 } else { page };
     let sort_by = normalize_optional_token(sort_by);
     let order = normalize_sort_order(order);
@@ -83,6 +102,7 @@ pub fn normalize_table_cache_key(
         order,
         columns,
         filter,
+        exact,
     }
 }
 
@@ -143,6 +163,36 @@ mod tests {
             Some(vec!["pl_name".to_string(), "hostname".to_string()])
         );
         assert_eq!(key.filter.as_deref(), Some("kepler"));
+        assert!(!key.exact);
+    }
+
+    #[test]
+    fn cache_keys_differ_for_exact_and_substring_filters() {
+        let substring = normalize_table_cache_key_with_exact(
+            TableKind::Exoplanets,
+            1,
+            50,
+            None,
+            None,
+            Some(vec!["pl_name".to_string()]),
+            Some("Kepler-55".to_string()),
+            false,
+        );
+        let exact = normalize_table_cache_key_with_exact(
+            TableKind::Exoplanets,
+            1,
+            50,
+            None,
+            None,
+            Some(vec!["pl_name".to_string()]),
+            Some("Kepler-55".to_string()),
+            true,
+        );
+
+        assert!(!substring.exact);
+        assert!(exact.exact);
+        assert_ne!(substring, exact);
+        assert_eq!(substring.filter, exact.filter);
     }
 
     #[test]

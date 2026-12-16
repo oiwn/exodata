@@ -22,7 +22,11 @@ The URL selects the locale. The language switcher preserves path, query, and fra
 
 `/stellarhosts` and `/exoplanets` have separate lazy page resources and dataset-specific defaults. They share `TableQueryState` transitions and `CatalogTableResult` rendering.
 
-URL parameters are `page`, `sort`, `order`, `columns`, and `filter`. Page defaults to 1 and is omitted from canonical query output at page 1. Sorting cycles ascending, descending, then cleared. Sorting, selected-column changes, and filter commits reset to page 1; pagination preserves other state. Removing a sort column clears the sort. Companion error/limit columns are excluded from the parsed display-column selection.
+URL parameters are `page`, `sort`, `order`, `columns`, `filter`, and `exact`. **`exact=1`** switches the filter from substring match to trimmed, case-insensitive equality: on `/exoplanets` against `pl_name` **or** `hostname` (so `Kepler-55` returns all Kepler-55 planets), on `/stellarhosts` against `hostname`; `Kepler-55` never matches `Kepler-550`; a toggle next to the filter sets it.
+
+**Layout:** the table has **no inner vertical scroll** and **no sticky header**; the page shows all its rows. Only horizontal overflow scrolls, and the first (name) column stays sticky with an opaque background. One toolbar row above the table holds pagination (left) and CSV / JSON / Copy link (right), wrapping on narrow screens; pagination also stays below the table. Edge shadows show when columns continue off-screen; rows have hairline separators. Numeric cells are right-aligned with `tabular-nums`, the unit sits in the header, and missing values show one muted marker with an accessible label. Headers are focusable and show the column description on hover or focus.
+
+**Table tools:** reference columns (`pl_refname`, `disc_refname`, `st_refname`, `sy_refname`) render as links only when the archive anchor has an `http(s)` `href`, otherwise as plain text; raw HTML is never injected. Column presets set the visible columns through the same `columns` URL state. CSV and JSON buttons export the **current page** client-side. A copy-link button copies the current URL with all table state. Page defaults to 1 and is omitted from canonical query output at page 1. Sorting cycles ascending, descending, then cleared. Sorting, selected-column changes, and filter commits reset to page 1; pagination preserves other state. Removing a sort column clears the sort. Companion error/limit columns are excluded from the parsed display-column selection.
 
 The exoplanets website defaults to `rowupdate` descending whenever no explicit sort is selected, including filtered, paginated, and custom-column URLs. Updated is included in its default display columns. Clearing an explicit sort restores the date default; the Updated header toggles between ascending and descending. Hiding Updated retains the descending default and shows a separate active-sort label. Navigation URLs preserve the effective sort, and reloads and browser history restore query state. Stellarhosts retains its existing sort cycle.
 
@@ -45,6 +49,8 @@ The filter input aligns with the first column's left padding, uses normal-weight
 The English discovery headings are “Disc. year” and “Disc. method”. The mass heading is “Mass” (Chinese “质量”, Japanese “質量”); its tooltip retains the full mass-or-minimum-mass (M sin i) distinction, Earth-mass units, and pl_bmassprov reference. Discovery-method display cells abbreviate Radial Velocity as RV, Transit Timing Variations as TTV, Eclipse Timing Variations as ETV, Pulsation Timing Variations as PTV, Orbital Brightness Modulation as OBM, and Disk Kinematics as DK. Every abbreviated cell shows the full source name on immediate hover/focus; other method strings, source values, filtering, sorting, and exports keep their full text. Object names, dates, and numeric values retain their existing display formatting.
 
 ## Overview, Details, Insights, and Docs
+
+**Shared `Hint` component** ([hint.rs](../src/components/hint.rs)): a `<button>` trigger with `aria-expanded` plus a non-modal card. Hover or focus opens it, click or tap pins it, a click outside closes unpinned cards, and Esc closes the innermost open card first. Card text is server-rendered and stays readable before hydration. Detail-page use is in [exoplanet-detail.md](exoplanet-detail.md).
 
 The homepage h1 renders a shared decorative 🪐 span with normal text color outside the gradient text span. The three localized `home.hero_title` strings contain only title text; the icon is aria-hidden and does not inherit transparent gradient text styling.
 
@@ -85,11 +91,27 @@ Tailwind CSS v4 uses `style/tailwind.css`; no JavaScript Tailwind config is requ
 
 - Move large or repeated page/section utility stacks into semantic classes.
 - Use `@apply` for utilities and ordinary CSS for custom styling.
-- Keep small one-off layout and text utilities inline when useful.
+- Keep small one-off layout and text utilities inline when useful. **Rule:** an inline `class` with more than three utilities moves to a BEM-style class in the component's CSS file (one file per component, for example `navbar.css`, `footer.css`, `column-selector.css`, `error-page.css`, `loading-overlay.css`).
 - Classes are global: use feature-specific names such as `.host-hero`, `.host-hero__title`, `.host-provenance`, and `.planet-comparison`.
 - Preserve the existing visual design during cleanup and limit changes to the component being worked on.
 
 Existing examples are [stellarhost-detail.css](../style/components/stellarhost-detail.css) and [exoplanet-detail.css](../style/components/exoplanet-detail.css).
+
+### Backdrop and effects
+
+[backdrop.css](../style/components/backdrop.css) owns the site background and the decorative effects.
+
+- **Base:** the `html` gradient is the only page background. **Page wrappers must stay transparent**, or they hide the backdrop.
+- **Backdrop:** `Backdrop` in `src/app.rs` renders a fixed, `aria-hidden` `.backdrop` at `z-index: -1` on every page. It has three layers: a grid, a masked voronoi texture, and grain. The textures are `public/textures/*.svg`.
+- **Homepage hero:** a CSS 3D orbit figure driven by `@property` angles, a badge, a glitch/glow title (`data-text`), a typewriter line with an `sr-only` copy, and a faint stream of `label=count` catalog tokens.
+- **Tokens and fonts:** `@theme` in `style/tailwind.css` holds the palette tokens (`--color-surface`, `--color-panel`, `--color-border`, `--color-text`, `--color-muted`, `--color-accent*`, `--color-secondary*`, `--color-positive`), `--radius-card`, `--ease-instrument`, and `--font-sans` / `--font-mono` (IBM Plex from the Google Fonts CDN, system stacks as fallback). New styles use tokens, not raw hex.
+- **Homepage science blocks:** below the hero, six **full-width** blocks: what exoplanets are, discovery methods, spectral types, interesting worlds, glossary, and getting the data. **Rule:** each block has an `h2`, at most one paragraph, and a "More" link to its `/learn` (or `/docs`) page; **at most one small pictogram per card**, and cards in a row have equal heights. "What are exoplanets" uses bullet facts without pictograms; discovery-method cards are compact rows with a 36 px pictogram left of the title and count; spectral types use a radial-gradient color circle and hide classes with zero hosts; interesting worlds are horizontal cards with a Unicode symbol on the left. The homepage stellar-classes distribution card shows the five largest classes in O→M order, so it matches the five mass bands. Content and data rules are in [learn-content.md](learn-content.md).
+- **Homepage:** [homepage.css](../style/components/homepage.css) owns the science blocks, staggered stat tiles, and the recently-updated-planets tape (`DataStats.recent_planets`, duplicated once for a seamless loop, copy `aria-hidden`). The date shown is `DataStats.data_updated`, the newest `rowupdate` in the catalog.
+- **Route progress:** `RouteProgress` in `src/app.rs` follows `Router`'s `set_is_routing` signal and shows a 2 px accent bar during client navigation.
+- **Motion rules:**
+  - Only `transform`, `opacity`, and registered custom properties are animated.
+  - All motion sits under `prefers-reduced-motion: no-preference`.
+  - Scroll parallax (`animation-timeline: scroll(root)`) and `.reveal` (`view()`) apply only under `@supports`. Without support, content stays visible.
 
 ## Build and Verification
 

@@ -18,6 +18,7 @@ pub async fn get_stellarhosts_page(
     order: Option<String>,
     columns: Option<String>,
     filter: Option<String>,
+    exact: bool,
 ) -> Result<TableData, ServerFnError> {
     tracing::info!(
         "get_stellarhosts_page called: page={page} columns={columns:?}"
@@ -26,7 +27,7 @@ pub async fn get_stellarhosts_page(
     let page = table_data::normalize_table_page(page);
     let selected_columns = parse_columns(columns);
 
-    let value = table_data::get_stellarhosts_data_cached(
+    let value = table_data::get_stellarhosts_data_cached_with_exact(
         &state.stellarhosts_df,
         &state.table_cache,
         table_data::TableQuery {
@@ -37,6 +38,7 @@ pub async fn get_stellarhosts_page(
             selected_columns,
             filter,
         },
+        exact,
     )
     .await
     .map_err(|e: String| -> ServerFnError {
@@ -64,13 +66,14 @@ pub async fn get_exoplanets_page(
     order: Option<String>,
     columns: Option<String>,
     filter: Option<String>,
+    exact: bool,
 ) -> Result<TableData, ServerFnError> {
     tracing::info!("get_exoplanets_page called: page={page} columns={columns:?}");
     let state = expect_context::<ApiState>();
     let page = table_data::normalize_table_page(page);
     let selected_columns = parse_columns(columns);
 
-    let value = table_data::get_exoplanets_website_data_cached(
+    let value = table_data::get_exoplanets_website_data_cached_with_exact(
         &state.exoplanets_df,
         &state.table_cache,
         table_data::TableQuery {
@@ -81,6 +84,7 @@ pub async fn get_exoplanets_page(
             selected_columns,
             filter,
         },
+        exact,
     )
     .await
     .map_err(|e: String| -> ServerFnError {

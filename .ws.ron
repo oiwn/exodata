@@ -1,0 +1,20 @@
+(
+    session: "exodata",
+    workspace: (label: "exodata", cwd: "."),
+    environment: {
+        "RUST_LOG": "info",
+        "EDITOR": "hx",
+    },
+    tabs: [
+        (label: "spec", layout: Cmd("specdev tui")),
+        (label: "crew", focus: true, layout: Split(Right, 0.55,
+            Agent(name: "orch", kind: "claude", env: { "SPECDEV_SESSION": "orch" }),
+            Split(Down, 0.5,
+                Agent(name: "worker-1", kind: "opencode", env: { "SPECDEV_SESSION": "worker-1" }),
+                Agent(name: "worker-2", kind: "opencode", env: { "SPECDEV_SESSION": "worker-2" }),
+            ),
+        )),
+        (label: "code", layout: Cmd("hx Cargo.toml")),
+        (label: "term", layout: Shell),
+    ],
+)

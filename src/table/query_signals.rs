@@ -16,6 +16,8 @@ pub struct TableQuerySignals {
     pub set_filter_text: WriteSignal<String>,
     pub filter_input: ReadSignal<String>,
     pub set_filter_input: WriteSignal<String>,
+    pub exact_filter: ReadSignal<bool>,
+    pub set_exact_filter: WriteSignal<bool>,
 }
 
 impl TableQuerySignals {
@@ -25,6 +27,7 @@ impl TableQuerySignals {
         initial_sort_order: String,
         initial_columns: Vec<String>,
         initial_filter: String,
+        initial_exact: bool,
     ) -> Self {
         let (current_page, set_current_page) = signal(initial_page);
         let (sort_column, set_sort_column) = signal(initial_sort_column);
@@ -32,6 +35,7 @@ impl TableQuerySignals {
         let (selected_columns, set_selected_columns) = signal(initial_columns);
         let (filter_text, set_filter_text) = signal(initial_filter.clone());
         let (filter_input, set_filter_input) = signal(initial_filter);
+        let (exact_filter, set_exact_filter) = signal(initial_exact);
 
         Self {
             current_page,
@@ -46,16 +50,19 @@ impl TableQuerySignals {
             set_filter_text,
             filter_input,
             set_filter_input,
+            exact_filter,
+            set_exact_filter,
         }
     }
 
     pub fn query(&self) -> TableQueryState {
-        TableQueryState::new(
+        TableQueryState::new_with_exact(
             self.current_page.get(),
             self.sort_column.get(),
             self.sort_order.get(),
             self.selected_columns.get(),
             self.filter_text.get(),
+            self.exact_filter.get(),
         )
     }
 
@@ -65,5 +72,6 @@ impl TableQuerySignals {
         self.set_sort_order.set(query.sort_order);
         self.set_selected_columns.set(query.columns);
         self.set_filter_text.set(query.filter);
+        self.set_exact_filter.set(query.exact);
     }
 }

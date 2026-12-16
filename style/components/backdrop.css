@@ -1,0 +1,415 @@
+/* Global layered backdrop and homepage hero effects.
+   Everything here is decoration: aria-hidden markup, transform/opacity
+   motion only, and no motion under prefers-reduced-motion. */
+
+@property --orbit-tilt {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 64deg;
+}
+
+@property --orbit-roll {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
+
+@property --orbit-phase {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+html {
+  background:
+    radial-gradient(ellipse at top, rgb(88 28 135 / 0.35), transparent 42rem),
+    radial-gradient(ellipse at bottom right, rgb(12 74 110 / 0.25), transparent 36rem),
+    #020617;
+  background-attachment: fixed;
+}
+
+/* --- Backdrop layers --- */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.backdrop__grid,
+.backdrop__voronoi,
+.backdrop__grain {
+  position: absolute;
+}
+
+.backdrop__grid {
+  inset: 0 0 -20vh;
+  background:
+    linear-gradient(rgb(56 189 248 / 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(56 189 248 / 0.035) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.backdrop__voronoi {
+  inset: 0 0 -30vh;
+  background: url("/textures/voronoi.svg") 0 0 / 640px repeat;
+  opacity: 0.14;
+  mix-blend-mode: screen;
+  mask-image: radial-gradient(ellipse 60% 70% at 85% 25%, #000, rgb(0 0 0 / 0.35) 55%, transparent 80%);
+}
+
+.backdrop__grain {
+  inset: -50%;
+  background: url("/textures/grain.svg") repeat;
+  background-size: 160px 160px;
+  mix-blend-mode: overlay;
+  opacity: 0.06;
+}
+
+@media (max-width: 48rem) {
+  .backdrop__voronoi {
+    mask-image: radial-gradient(ellipse 90% 45% at 50% 12%, #000, rgb(0 0 0 / 0.4) 50%, transparent 80%);
+  }
+}
+
+/* --- Homepage hero --- */
+
+.home-hero {
+  position: relative;
+  overflow: hidden;
+}
+
+.home-hero__content {
+  position: relative;
+  z-index: 1;
+}
+
+.home-hero__badge {
+  display: inline-block;
+  padding: 0.15rem 0.65rem;
+  border: 1px solid rgb(103 232 249 / 0.45);
+  border-radius: 999px;
+  color: rgb(165 243 252);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.home-hero__title {
+  position: relative;
+  color: #f1f5f9;
+  text-shadow: 0 0 0.7rem rgb(56 189 248 / 0.4), 0 0 2.4rem rgb(168 85 247 / 0.25);
+}
+
+/* Glitch: two clipped, offset copies of the title text. */
+.home-hero__title::before,
+.home-hero__title::after {
+  content: attr(data-text) / "";
+  position: absolute;
+  inset: 0;
+  clip-path: inset(100% 0 0 0);
+  pointer-events: none;
+  user-select: none;
+  text-shadow: none;
+}
+
+.home-hero__title::before {
+  color: #22d3ee;
+  transform: translateX(-2px);
+}
+
+.home-hero__title::after {
+  color: #c084fc;
+  transform: translateX(2px);
+}
+
+.home-hero__pipeline {
+  color: rgb(103 232 249);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+}
+
+.typewriter {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: bottom;
+  border-right: 0.6ch solid rgb(34 211 238);
+}
+
+/* Faint column of catalog values behind the hero. */
+.data-stream {
+  position: absolute;
+  inset: 0 0 0 55%;
+  overflow: hidden;
+  color: rgb(192 132 252 / 0.16);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  word-break: break-all;
+  pointer-events: none;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 40%),
+    linear-gradient(transparent, #000 15%, #000 85%, transparent);
+  mask-composite: intersect;
+}
+
+@media (max-width: 48rem) {
+  .data-stream {
+    display: none;
+  }
+}
+
+/* --- Orbit figure: a star with inclined orbits, in CSS 3D --- */
+
+.orbits {
+  --size: min(34rem, 50vw);
+  position: absolute;
+  top: 50%;
+  right: -6vw;
+  width: var(--size);
+  height: var(--size);
+  margin-top: calc(var(--size) * -0.5);
+  perspective: 1200px;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, #000 35%);
+}
+
+.orbits__body {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateZ(var(--orbit-roll)) rotateX(var(--orbit-tilt));
+}
+
+.orbits__star {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin: -0.45rem 0 0 -0.45rem;
+  border-radius: 50%;
+  background: #fde68a;
+  box-shadow: 0 0 1rem 0.3rem rgb(253 230 138 / 0.35), 0 0 3rem 1rem rgb(251 191 36 / 0.12);
+  transform: rotateX(calc(var(--orbit-tilt) * -1));
+}
+
+.orbits__ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--size) * var(--r));
+  height: calc(var(--size) * var(--r));
+  margin: calc(var(--size) * var(--r) * -0.5) 0 0 calc(var(--size) * var(--r) * -0.5);
+  border: 1px solid rgb(56 189 248 / 0.3);
+  border-radius: 50%;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--inc)) rotateZ(var(--orbit-phase));
+}
+
+.orbits__planet {
+  position: absolute;
+  top: -0.2rem;
+  left: 50%;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-left: -0.2rem;
+  border-radius: 50%;
+  background: rgb(165 243 252);
+  box-shadow: 0 0 0.5rem rgb(34 211 238 / 0.6);
+}
+
+@media (max-width: 48rem) {
+  .orbits {
+    --size: 80vw;
+    right: auto;
+    left: 50%;
+    margin-left: -40vw;
+    opacity: 0.4;
+  }
+}
+
+/* --- Route progress bar --- */
+
+.route-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 2px;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: left center;
+  background: linear-gradient(
+    90deg,
+    var(--color-accent-cyan),
+    var(--color-accent),
+    var(--color-secondary)
+  );
+  box-shadow: 0 0 0.75rem rgb(56 189 248 / 0.6);
+}
+
+.route-progress--active {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .route-progress {
+    transform: scaleX(0);
+    transition: transform 200ms var(--ease-instrument), opacity 200ms linear;
+  }
+
+  .route-progress--active {
+    transform: scaleX(1);
+    transition: transform 6s cubic-bezier(0.1, 0.7, 0.2, 1), opacity 100ms linear;
+  }
+}
+
+/* --- Motion (section reveal stays visible where view() is unsupported) --- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .backdrop__grid {
+    animation: grid-drift 60s linear infinite;
+  }
+
+  .backdrop__voronoi {
+    animation: voronoi-pulse 16s ease-in-out infinite alternate;
+  }
+
+  .backdrop__grain {
+    animation: grain-jitter 1s steps(6) infinite;
+  }
+
+  .home-hero__title::before {
+    animation: glitch-a 14s steps(1, end) infinite;
+  }
+
+  .home-hero__title::after {
+    animation: glitch-b 14s steps(1, end) infinite;
+  }
+
+  .typewriter {
+    width: 0;
+    animation: typing 2.6s steps(var(--chars)) 0.4s forwards, caret 0.8s step-end infinite;
+  }
+
+  .data-stream__inner {
+    animation: stream-scroll 120s linear infinite;
+  }
+
+  .orbits__body {
+    animation: orbit-roll 41s ease-in-out infinite alternate;
+  }
+
+  .orbits__ring {
+    animation: orbit-spin var(--t) linear infinite;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .backdrop__grid {
+      animation: grid-drift 60s linear infinite, parallax-near linear both;
+      animation-timeline: auto, scroll(root);
+    }
+
+    .backdrop__voronoi {
+      animation: voronoi-pulse 16s ease-in-out infinite alternate, parallax-far linear both;
+      animation-timeline: auto, scroll(root);
+    }
+
+    .orbits {
+      animation: orbits-parallax linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+@media (max-width: 40rem) {
+  .typewriter {
+    width: auto;
+    white-space: normal;
+    border-right: 0;
+    animation: none;
+  }
+}
+
+@keyframes grid-drift {
+  to { background-position: 40px 40px; }
+}
+
+@keyframes voronoi-pulse {
+  from { opacity: 0.08; }
+  to { opacity: 0.18; }
+}
+
+@keyframes grain-jitter {
+  to { transform: translate(-4%, 4%); }
+}
+
+@keyframes parallax-near {
+  to { transform: translateY(-8vh); }
+}
+
+@keyframes parallax-far {
+  to { transform: translateY(-16vh); }
+}
+
+@keyframes orbits-parallax {
+  from { transform: translateY(0); --orbit-tilt: 64deg; }
+  to { transform: translateY(-30vh); --orbit-tilt: 48deg; }
+}
+
+@keyframes orbit-roll {
+  from { --orbit-roll: -18deg; }
+  to { --orbit-roll: 18deg; }
+}
+
+@keyframes orbit-spin {
+  from { --orbit-phase: 0deg; }
+  to { --orbit-phase: 360deg; }
+}
+
+@keyframes typing {
+  to { width: calc(var(--chars) * 1ch + 0.6ch); }
+}
+
+@keyframes caret {
+  50% { border-color: transparent; }
+}
+
+@keyframes stream-scroll {
+  to { transform: translateY(-50%); }
+}
+
+@keyframes reveal {
+  from { opacity: 0.2; transform: translateY(1.5rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes glitch-a {
+  0%, 97% { clip-path: inset(100% 0 0 0); transform: translateX(-2px); }
+  97.6% { clip-path: inset(10% 0 78% 0); transform: translateX(-2px); }
+  98.2% { clip-path: inset(42% 0 44% 0); transform: translateX(0); }
+  98.8% { clip-path: inset(66% 0 18% 0); transform: translateX(-2px); }
+  99.4% { clip-path: inset(24% 0 64% 0); transform: translateX(-1px); }
+  100% { clip-path: inset(100% 0 0 0); transform: translateX(-2px); }
+}
+
+@keyframes glitch-b {
+  0%, 97% { clip-path: inset(100% 0 0 0); transform: translateX(2px); }
+  97.6% { clip-path: inset(58% 0 28% 0); transform: translateX(2px); }
+  98.2% { clip-path: inset(16% 0 72% 0); transform: translateX(0); }
+  98.8% { clip-path: inset(44% 0 42% 0); transform: translateX(2px); }
+  99.4% { clip-path: inset(72% 0 12% 0); transform: translateX(1px); }
+  100% { clip-path: inset(100% 0 0 0); transform: translateX(2px); }
+}

@@ -1,5 +1,5 @@
 .exoplanet-detail-page {
-  @apply min-h-screen bg-[linear-gradient(180deg,_#020617_0%,_#0f172a_38%,_#172554_100%)];
+  @apply min-h-screen;
 }
 
 .exoplanet-detail-page__container {
@@ -216,6 +216,22 @@
   @apply text-slate-300;
 }
 
+.planet-highlights {
+  @apply rounded-[1.5rem] border border-cyan-300/15 bg-slate-950/60 px-5 py-5 shadow-lg shadow-slate-950/30;
+}
+
+.planet-highlights__title {
+  @apply text-xs uppercase tracking-[0.18em] text-cyan-300;
+}
+
+.planet-highlights__list {
+  @apply mt-3 grid gap-2 text-sm text-slate-300 md:grid-cols-2;
+}
+
+.planet-highlights__item {
+  @apply rounded-xl border border-white/5 bg-white/4 px-3 py-2;
+}
+
 .planet-summary-grid {
   @apply grid gap-4 md:grid-cols-2 xl:grid-cols-3;
 }
@@ -250,6 +266,10 @@
 
 .planet-summary-card--interactive:hover .planet-summary-card__arrow {
   @apply translate-x-1 text-cyan-100;
+}
+
+.planet-summary-card__arrow--link {
+  @apply no-underline hover:translate-x-1 hover:text-cyan-100;
 }
 
 .planet-summary-card__body {

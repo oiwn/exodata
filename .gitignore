@@ -28,24 +28,6 @@ end2end/test-results
 end2end/node_modules/
 end2end/runtime-data/
 
-# Infrastructure - Tofu/Terraform
-.terraform.lock.hcl
-infrastructure/tofu/.terraform/
-infrastructure/tofu/*.tfstate
-infrastructure/tofu/*.tfstate.backup
-infrastructure/tofu/terraform.tfvars
-# in case...
-*.tfstate
-
-# Infrastructure - Ansible
-infrastructure/ansible/.env
-infrastructure/ansible/*.retry
-infrastructure/ansible/**/*.retry
-infrastructure/ansible/.vault_pass
-infrastructure/ansible/inventory/*.local.yml
-infrastructure/ansible/inventory/group_vars/*.local.yml
-infrastructure/ansible/inventory/group_vars/leptos_env.yml
-
 # Infrastructure - NixOS runtime credentials (pushed by `just nix-push-secrets`)
 infrastructure/nix/*.env
 

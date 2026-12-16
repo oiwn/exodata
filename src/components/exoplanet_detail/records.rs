@@ -4,6 +4,9 @@ use leptos::prelude::*;
 use leptos::serde_json::Value;
 
 use super::format::{first_non_empty_string, format_value};
+use crate::components::hint::{
+    DistinctValuesCard, Hint, SourceValueKind, distinct_groups,
+};
 use crate::metadata_helpers::encode_path_segment;
 use crate::server::functions::ExoplanetDetail;
 use exo_types::metadata::ColumnMetadata;
@@ -39,7 +42,29 @@ pub fn PlanetRecordsSection(detail: ExoplanetDetail) -> impl IntoView {
     let discovery_methods =
         distinct_non_empty_count(&detail.records, "discoverymethod");
     let columns = available_columns(&detail.records, &detail.metadata);
-    let stats = build_stats(&detail.records);
+    let stats = build_stats(&detail.records)
+        .into_iter()
+        .map(|stat| {
+            let kind = if stat.key == "discoverymethod" {
+                SourceValueKind::Categorical
+            } else {
+                SourceValueKind::Numeric
+            };
+            let unit = detail
+                .metadata
+                .get(stat.key)
+                .and_then(|item| item.unit.as_deref())
+                .unwrap_or("");
+            let groups = distinct_groups(
+                &detail.records,
+                stat.key,
+                "pl_refname",
+                unit,
+                kind,
+            );
+            (stat, groups)
+        })
+        .collect::<Vec<_>>();
 
     view! {
         <section class="planet-detail-section">
@@ -85,18 +110,27 @@ pub fn PlanetRecordsSection(detail: ExoplanetDetail) -> impl IntoView {
                         />
                     </div>
                     <div class="planet-provenance__stats">
-                        {stats.into_iter().map(|stat| view! {
-                            <div class="planet-provenance__stat">
-                                <div class="planet-provenance__stat-row">
-                                    <span class="planet-provenance__stat-label">{stat.label}</span>
-                                    <span class="planet-provenance__stat-status">
-                                        {if stat.distinct_count > 1 { "disputed" } else { "stable" }}
-                                    </span>
+                        {stats.into_iter().map(|(stat, groups)| {
+                            let evidence = format!("{} values • {} distinct", stat.value_count, stat.distinct_count);
+                            let trigger = {
+                                let evidence = evidence.clone();
+                                move || view! { <span>{evidence.clone()}</span> }
+                            };
+                            view! {
+                                <div class="planet-provenance__stat">
+                                    <div class="planet-provenance__stat-row">
+                                        <span class="planet-provenance__stat-label">{stat.label}</span>
+                                        <span class="planet-provenance__stat-status">
+                                            {if stat.distinct_count > 1 { "disputed" } else { "stable" }}
+                                        </span>
+                                    </div>
+                                    <div class="planet-provenance__stat-meta">
+                                        <Hint label=evidence.clone() trigger=trigger>
+                                            <DistinctValuesCard field_label=stat.label.to_string() groups=groups/>
+                                        </Hint>
+                                    </div>
                                 </div>
-                                <p class="planet-provenance__stat-meta">
-                                    {format!("{} values • {} distinct", stat.value_count, stat.distinct_count)}
-                                </p>
-                            </div>
+                            }
                         }).collect::<Vec<_>>()}
                     </div>
                 </div>
@@ -193,6 +227,7 @@ pub(super) fn ProvenanceCell(
 
 #[derive(Clone)]
 struct FieldStat {
+    key: &'static str,
     label: &'static str,
     value_count: usize,
     distinct_count: usize,
@@ -208,6 +243,7 @@ fn build_stats(records: &[Value]) -> Vec<FieldStat> {
             } else {
                 let distinct_count = values.iter().collect::<BTreeSet<_>>().len();
                 Some(FieldStat {
+                    key,
                     label,
                     value_count: values.len(),
                     distinct_count,

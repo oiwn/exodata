@@ -41,18 +41,20 @@ pub fn PaginationLinks(
     sort_order: String,
     columns: Vec<String>,
     filter: String,
+    exact: bool,
     /// Called with the target page number on click (JS only). The href still
     /// works for no-JS / crawler navigation regardless.
     #[prop(optional)]
     on_page_change: Option<Callback<usize>>,
 ) -> impl IntoView {
     let make_url = move |p: usize| {
-        let query = TableQueryState::new(
+        let query = TableQueryState::new_with_exact(
             p,
             sort_col.clone(),
             sort_order.clone(),
             columns.clone(),
             filter.clone(),
+            exact,
         );
         build_table_url(&base_url, &query)
     };
@@ -186,6 +188,7 @@ mod tests {
                     sort_order="asc".to_string()
                     columns=vec![]
                     filter="".to_string()
+                    exact=false
                 />
             }
             .into_any()
@@ -233,6 +236,7 @@ mod tests {
                     sort_order="desc".to_string()
                     columns=vec![]
                     filter="".to_string()
+                    exact=false
                 />
             }
             .into_any()

@@ -5,6 +5,22 @@ use leptos::ev::Event;
 use leptos::prelude::*;
 use std::collections::HashMap;
 
+/// A named set of display columns that can be applied in one click.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ColumnPreset {
+    pub label: String,
+    pub columns: Vec<String>,
+}
+
+impl ColumnPreset {
+    pub fn new(label: impl Into<String>, columns: &[&str]) -> Self {
+        Self {
+            label: label.into(),
+            columns: columns.iter().map(|column| (*column).to_string()).collect(),
+        }
+    }
+}
+
 /// A single row in the selected columns list with reorder controls
 #[component]
 fn SelectedColumnItem(
@@ -23,10 +39,10 @@ fn SelectedColumnItem(
     let is_last = idx == total - 1;
 
     view! {
-        <div class="flex items-center gap-2 px-3 py-2 hover:bg-slate-800/50 border-b border-slate-700/50 last:border-b-0 transition-colors">
+        <div class="column-selector__selected-item">
             <div class="flex flex-col">
                 <button
-                    class="text-gray-500 hover:text-purple-400 disabled:opacity-30 disabled:cursor-not-allowed"
+                    class="column-selector__move-button"
                     disabled=is_first
                     on:click=move |_| on_move_up.run(name_for_up.clone())
                     title=t_string!(i18n, table_controls.move_up)
@@ -34,7 +50,7 @@ fn SelectedColumnItem(
                     "▲"
                 </button>
                 <button
-                    class="text-gray-500 hover:text-purple-400 disabled:opacity-30 disabled:cursor-not-allowed"
+                    class="column-selector__move-button"
                     disabled=is_last
                     on:click=move |_| on_move_down.run(name_for_down.clone())
                     title=t_string!(i18n, table_controls.move_down)
@@ -70,10 +86,10 @@ fn AvailableColumnItem(
     let is_checked = move || selected_columns.get().contains(&name_for_check);
 
     view! {
-        <label class="flex items-start gap-3 px-4 py-3 hover:bg-slate-800/50 cursor-pointer border-b border-slate-700/50 last:border-b-0 transition-colors">
+        <label class="column-selector__available-item">
             <input
                 type="checkbox"
-                class="mt-1 w-4 h-4 rounded border-gray-600 text-purple-600 focus:ring-purple-500 focus:ring-offset-0 bg-slate-700 cursor-pointer"
+                class="column-selector__checkbox"
                 checked=is_checked
                 on:change=move |_| on_toggle.run(name_for_toggle.clone())
             />
@@ -126,13 +142,13 @@ fn SelectedColumnsList(
             <div class="flex items-center justify-between mb-2">
                 <h3 class="text-sm font-semibold text-gray-300">{t!(i18n, table_controls.selected_columns)}</h3>
                 <button
-                    class="px-2 py-1 text-xs rounded-md bg-slate-700 hover:bg-slate-600 text-gray-300 transition-colors"
+                    class="column-selector__clear-button"
                     on:click=move |_| on_clear_all.run(())
                 >
                     {t!(i18n, table_controls.clear_all)}
                 </button>
             </div>
-            <div class="rounded-lg border border-slate-600 bg-slate-900/30 overflow-hidden">
+            <div class="column-selector__selected-list">
                 <Show
                     when=move || !selected_columns.get().is_empty()
                     fallback=move || view! {
@@ -211,7 +227,7 @@ fn AvailableColumnsList(
             // Search box
             <input
                 type="text"
-                class="w-full px-4 py-2 mb-3 rounded-lg bg-slate-900/50 border border-slate-600 text-gray-200 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                class="column-selector__search"
                 placeholder=t_string!(i18n, table_controls.search_columns)
                 prop:value=move || search_term.get()
                 on:input=move |e: Event| {
@@ -222,7 +238,7 @@ fn AvailableColumnsList(
             // Action button
             <div class="flex gap-2 mb-3">
                 <button
-                    class="px-3 py-1.5 text-sm rounded-md bg-purple-600 hover:bg-purple-700 text-white transition-colors"
+                    class="column-selector__select-all-button"
                     on:click=move |_| on_select_all.run(())
                 >
                     {t!(i18n, table_controls.select_all)}
@@ -230,7 +246,7 @@ fn AvailableColumnsList(
             </div>
 
             // Column list with scroll
-            <div class="max-h-80 overflow-y-auto rounded-lg border border-slate-600 bg-slate-900/30">
+            <div class="column-selector__available-list">
                 <For
                     each=filtered_columns
                     key=|(name, _)| name.clone()
@@ -277,6 +293,9 @@ pub fn ColumnSelector(
     /// Callback when open/close state changes
     #[prop(optional)]
     on_toggle: Option<Callback<bool>>,
+    /// Optional one-click column presets shown above the selector toggle
+    #[prop(optional)]
+    presets: Vec<ColumnPreset>,
 ) -> impl IntoView {
     let i18n = use_i18n();
     // Use external is_open if provided, otherwise create internal state
@@ -349,8 +368,49 @@ pub fn ColumnSelector(
 
     view! {
         <div class="mb-6">
+            {if presets.is_empty() {
+                ().into_any()
+            } else {
+                view! {
+                    <div
+                        class="catalog-table-presets"
+                        role="group"
+                        aria-label=t_string!(i18n, table_controls.column_presets)
+                    >
+                        <span class="catalog-table-presets__label">
+                            {t!(i18n, table_controls.column_presets)}
+                        </span>
+                        {presets.into_iter().map(|preset| {
+                            let label = preset.label;
+                            let columns_for_class = preset.columns.clone();
+                            let columns_for_aria = preset.columns.clone();
+                            let columns_for_click = preset.columns;
+                            let class = move || if selected_columns.get() == columns_for_class {
+                                "catalog-table-preset-button catalog-table-preset-button--active"
+                            } else {
+                                "catalog-table-preset-button"
+                            };
+                            let aria_pressed = move || if selected_columns.get() == columns_for_aria {
+                                "true"
+                            } else {
+                                "false"
+                            };
+                            view! {
+                                <button
+                                    type="button"
+                                    class=class
+                                    aria-pressed=aria_pressed
+                                    on:click=move |_| on_change.run(columns_for_click.clone())
+                                >
+                                    {label}
+                                </button>
+                            }
+                        }).collect::<Vec<_>>()}
+                    </div>
+                }.into_any()
+            }}
             <button
-                class="w-full px-4 py-3 rounded-lg bg-slate-800/50 border border-slate-700 hover:bg-slate-800 hover:border-slate-600 transition-all flex items-center justify-between text-left"
+                class="column-selector__toggle"
                 on:click=move |_| {
                     let new_state = !is_open_signal.get();
                     toggle_open(new_state);
@@ -370,7 +430,7 @@ pub fn ColumnSelector(
 
             <Show when=move || is_open_signal.get()>
                 {view! {
-                    <div class="mt-2 p-4 rounded-lg bg-slate-800/30 border border-slate-700 backdrop-blur-sm space-y-4">
+                    <div class="column-selector__panel">
                         <SelectedColumnsList
                             selected_columns=selected_columns
                             on_move_up=on_move_up

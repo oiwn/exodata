@@ -1,13 +1,40 @@
 use leptos::prelude::*;
 use leptos::serde_json::Value;
 
-use super::format::{column_label, format_json_value};
+use super::format::{column_label, format_json_value, host_reference_key};
+use crate::components::hint::{
+    DistinctValuesCard, Hint, SourceValueKind, distinct_groups,
+};
 use crate::metadata_helpers::encode_path_segment;
 use crate::server::functions::StellarHostDetail;
 
 #[component]
 pub fn ProvenanceSection(host: StellarHostDetail) -> impl IntoView {
-    let stat_rows = host.provenance.key_field_stats.clone();
+    let stat_rows = host
+        .provenance
+        .key_field_stats
+        .iter()
+        .map(|stat| {
+            let kind = if stat.key == "st_spectype" {
+                SourceValueKind::Categorical
+            } else {
+                SourceValueKind::Numeric
+            };
+            let unit = host
+                .metadata
+                .get(&stat.key)
+                .and_then(|item| item.unit.as_deref())
+                .unwrap_or("");
+            let groups = distinct_groups(
+                &host.records,
+                &stat.key,
+                host_reference_key(&stat.key),
+                unit,
+                kind,
+            );
+            (stat.clone(), groups)
+        })
+        .collect::<Vec<_>>();
     let columns = host.provenance_columns.clone();
     let records = host.records.clone();
     let encoded_name = encode_path_segment(&host.hostname);
@@ -58,18 +85,27 @@ pub fn ProvenanceSection(host: StellarHostDetail) -> impl IntoView {
                         />
                     </div>
                     <div class="host-provenance__stats">
-                        {stat_rows.into_iter().map(|stat| view! {
-                            <div class="host-provenance__stat">
-                                <div class="host-provenance__stat-row">
-                                    <span class="host-provenance__stat-label">{stat.label}</span>
-                                    <span class="host-provenance__stat-status">
-                                        {if stat.disputed { "disputed" } else { "stable" }}
-                                    </span>
+                        {stat_rows.into_iter().map(|(stat, groups)| {
+                            let evidence = format!("{} values • {} distinct", stat.measurement_count, stat.distinct_count);
+                            let trigger = {
+                                let evidence = evidence.clone();
+                                move || view! { <span>{evidence.clone()}</span> }
+                            };
+                            view! {
+                                <div class="host-provenance__stat">
+                                    <div class="host-provenance__stat-row">
+                                        <span class="host-provenance__stat-label">{stat.label.clone()}</span>
+                                        <span class="host-provenance__stat-status">
+                                            {if stat.disputed { "disputed" } else { "stable" }}
+                                        </span>
+                                    </div>
+                                    <div class="host-provenance__stat-meta">
+                                        <Hint label=evidence.clone() trigger=trigger>
+                                            <DistinctValuesCard field_label=stat.label groups=groups/>
+                                        </Hint>
+                                    </div>
                                 </div>
-                                <p class="host-provenance__stat-meta">
-                                    {format!("{} values • {} distinct", stat.measurement_count, stat.distinct_count)}
-                                </p>
-                            </div>
+                            }
                         }).collect::<Vec<_>>()}
                     </div>
                 </div>

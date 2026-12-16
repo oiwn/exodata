@@ -1,6 +1,0 @@
-{% if ssl_enabled %}
-{% include '_server_http_redirect.j2' %}
-{% include '_server_https_app.j2' %}
-{% else %}
-{% include '_server_http_app.j2' %}
-{% endif %}

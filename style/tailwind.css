@@ -2,12 +2,53 @@
 @import "./components/docs.css";
 @import "./components/exoplanet-detail.css";
 @import "./components/catalog-table.css";
+@import "./components/column-selector.css";
 @import "./components/homepage-manual.css";
 @import "./components/insights.css";
+@import "./components/learn.css";
 @import "./components/stellarhost-detail.css";
+@import "./components/backdrop.css";
+@import "./components/homepage.css";
+@import "./components/navbar.css";
+@import "./components/loading-overlay.css";
+@import "./components/footer.css";
+@import "./components/error-page.css";
 
 @theme {
-  /* Enable all Tailwind colors */
+  /* Exodata palette tokens (existing slate/sky/cyan/purple/emerald scale). */
+  --color-surface: #020617;
+  --color-surface-raised: #0f172a;
+  --color-panel: #1e293b;
+  --color-border: #334155;
+  --color-border-strong: #475569;
+  --color-text: #f1f5f9;
+  --color-text-soft: #cbd5e1;
+  --color-muted: #94a3b8;
+  --color-muted-faint: #64748b;
+  --color-accent: #38bdf8;
+  --color-accent-soft: #bae6fd;
+  --color-accent-strong: #0ea5e9;
+  --color-accent-cyan: #67e8f9;
+  --color-accent-cyan-bright: #22d3ee;
+  --color-secondary: #c084fc;
+  --color-secondary-strong: #a855f7;
+  --color-secondary-soft: #d8b4fe;
+  --color-positive: #6ee7b7;
+
+  /* Spectral-type star tints (O hot blue through M cool red). */
+  --color-star-o: #6ea8ff;
+  --color-star-b: #9cc4ff;
+  --color-star-a: #e6eefc;
+  --color-star-f: #fff5d6;
+  --color-star-g: #ffe08a;
+  --color-star-k: #ffb86b;
+  --color-star-m: #ff7a6b;
+
+  --radius-card: 1rem;
+  --ease-instrument: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 html.pre-hydration * {

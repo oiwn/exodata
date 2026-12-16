@@ -8,30 +8,49 @@
   buildWasmBindgenCli,
   fetchCrate,
   rustPlatform,
-  cargo-leptos,
   binaryen,
   tailwindcss_4,
   pkg-config,
   cmake,
   perl,
+  openssl,
 }:
 let
   craneLib = (crane.mkLib pkgs).overrideToolchain (
     p: p.rust-bin.stable."1.99.0".default.override { targets = [ "wasm32-unknown-unknown" ]; }
   );
 
-  # Must match the wasm-bindgen version in Cargo.lock; pinned nixpkgs stops at 0.2.126.
+  # Must match the wasm-bindgen version in Cargo.lock; the pinned nixpkgs is older.
   wasm-bindgen-cli = buildWasmBindgenCli rec {
     src = fetchCrate {
       pname = "wasm-bindgen-cli";
-      version = "0.2.127";
-      hash = "sha256-di+qBAdd7pENLiIB9CoZoab+W5xeDoByMREcCGTSzWo=";
+      version = "0.2.130";
+      hash = "sha256-9Og1O/6/VC3sc5hBjoIWBErmLW2UHGMsTQO+6+m/dng=";
     };
     cargoDeps = rustPlatform.fetchCargoVendor {
       inherit src;
       inherit (src) pname version;
-      hash = "sha256-FTv2GZIAQs0ePdIZXIXil7JbZ6kIT05VG6vqC1qNFxQ=";
+      hash = "sha256-j81sUf1m5yXU4FJfGj7GV+hdqVCV8mRmNb0QIsMCjqw=";
     };
+  };
+
+  # 0.3.13 renames the split loader when its content changes (cargo-leptos
+  # #658, #690), which hashed /pkg names rely on; nixpkgs stops at 0.3.11.
+  # Settings follow nixpkgs' cargo-leptos package.
+  cargo-leptos = rustPlatform.buildRustPackage rec {
+    pname = "cargo-leptos";
+    version = "0.3.13";
+    src = fetchCrate {
+      inherit pname version;
+      hash = "sha256-Gi50Rm10JO0CZYp+fbSNqdS93PKU9/T8PC9A6dBhZu8=";
+    };
+    cargoHash = "sha256-LDD7C1QrCDG63+HnyMYa7cpBszhdJkj+PoccgVkBZr8=";
+    nativeBuildInputs = [ pkg-config ];
+    buildInputs = [ openssl ];
+    env.OPENSSL_NO_VENDOR = 1;
+    # Use the tools from PATH instead of downloading them.
+    buildFeatures = [ "no_downloads" ];
+    doCheck = false; # tests query crates.io
   };
 
   root = ../../..;

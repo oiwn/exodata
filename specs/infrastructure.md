@@ -5,15 +5,18 @@ General direction and durable deployment decisions. The concrete implementation 
 ## Constraints
 
 - Target: existing Hostinger NixOS VPS, $6/month prepaid for 24 months. Inspected 2026-11-07: NixOS 26.05, x86_64, one vCPU, 3916 MiB RAM, 50 GB root disk, no swap.
-- DigitalOcean retirement is handled by the maintainer after cutover; do not destroy it as part of migration.
+- Removal of the retired droplet and leftover local tooling state is handled by the maintainer.
 - Prefer GitHub CI for application compilation. VPS builds are a fallback requiring a measured memory budget and swap; 4 GB alone does not establish that the release build fits.
 - NixOS owns host configuration and services. Keep proxy and monitoring resident memory modest.
 
 ## Current Setup
 
-- CI (`.github/workflows/deploy.yml`) builds `infrastructure/docker/Dockerfile` and pushes to GHCR on version change.
-- Ansible (`playbooks/deploy.yml`) pulls the image and runs the container with `data_path` and `content_path` mounted read-only.
-- nginx + certbot (`roles/nginx/templates/`) provide TLS, gzip (including `application/wasm`), static `/data/`, no-cache `/pkg/`, and unbuffered `/mcp`.
+- Production runs on the NixOS VPS `exodata-vps`, declared in `infrastructure/nix/`.
+- CI (`.github/workflows/nixos.yml`) evaluates the flake and builds the app and host on `v*` tags or manual dispatch, pushing to Cachix; it never deploys.
+- Deployment is manual via `just nix-deploy <rev>`; rollback via `just nix-rollback`.
+- Data and descriptions live under `/var/lib/exodata/` and are uploaded with `just nix-upload-data` and `just nix-upload-descriptions`.
+- Monitoring uses Grafana Alloy on the VPS shipping metrics and `exodata` journald logs to Grafana Cloud.
+- Docker, Ansible, and OpenTofu were removed along with the retired DigitalOcean droplet.
 
 ## 1. Nix Application Build in GitHub CI — revised 2026-11-07
 
@@ -29,11 +32,11 @@ General direction and durable deployment decisions. The concrete implementation 
 
 - Store the pinned host configuration in the repository. Preserve Hostinger's disk, bootloader, cloud-init networking, and guest-agent settings.
 - Use an SSH-key-authenticated sudo administrator and a separate application service identity.
-- NixOS declares the application unit, package, proxy, firewall, and monitoring. Ansible is retained only for the old deployment until cutover.
+- NixOS declares the application unit, package, proxy, firewall, and monitoring.
 - Unit: private runtime environment file where needed, `LEPTOS_OUTPUT_NAME=exodata`, absolute `LEPTOS_SITE_ROOT`, loopback listen address, `EXO_DATA_DIR`, and `EXO_CONTENT_DIR`; `Restart=on-failure`, measured `MemoryMax`, and systemd sandboxing. Data and descriptions remain mutable files outside the Nix store and read-only to the app.
 - Logs: journald.
 - Rollback: retain previous NixOS generations and application closures; verify switching back and forward before cutover.
-- Verify HTTP health before DNS changes. Remove obsolete Docker/Ansible deployment files only after the replacement is verified.
+- Verify HTTP health before DNS changes. The obsolete Docker/Ansible/OpenTofu toolchain was removed after the NixOS replacement was verified.
 
 ## 3. Ferron Instead of nginx + certbot; MCP Subdomain — direction chosen
 
@@ -48,7 +51,7 @@ General direction and durable deployment decisions. The concrete implementation 
 - Backend: Grafana Cloud free tier (account registered 2026-10-29). Limits checked 2026-10-29: 10k active metric series, 50 GB logs, 50 GB traces, 14-day retention, 3 users, 100k synthetic API checks per month.
 - Agent: Grafana Alloy on the VPS, declared by NixOS as a systemd service.
   - Host metrics (CPU, load, memory, swap, disk usage/IO, network) via the built-in unix exporter, pushed with Prometheus remote write.
-  - Logs: journald entries for the `exodata` unit shipped to Loki. Requires the systemd deploy (step 2); until then, Docker container logs.
+  - Logs: journald entries for the `exodata` unit shipped to Loki.
   - Credentials (remote-write/Loki URLs, user IDs, API token) in a root-owned runtime file, not in Git or the Nix store.
 - App: no code changes. Existing `tracing` + `tracing-subscriber` fmt output on stdout remains the log source.
 - Dashboards: Grafana's Linux node/Node Exporter dashboards; `exodata` service memory once it runs under systemd.

@@ -14,33 +14,6 @@ pub fn main() {
 }
 
 #[cfg(feature = "ssr")]
-const BUILD_TIMESTAMP: &str = match option_env!("BUILD_TIMESTAMP") {
-    Some(value) => value,
-    None => "unknown",
-};
-
-#[cfg(feature = "ssr")]
-const BUILD_DATE: &str = match option_env!("BUILD_DATE") {
-    Some(value) => value,
-    None => "",
-};
-
-#[cfg(feature = "ssr")]
-fn compute_build_date(timestamp: &str, explicit_date: &str) -> String {
-    if !explicit_date.is_empty() {
-        return explicit_date.to_string();
-    }
-    if timestamp != "unknown" && !timestamp.is_empty() {
-        return timestamp.split(' ').next().unwrap_or("").to_string();
-    }
-    // Fallback: use current UTC date for local dev
-    use time::OffsetDateTime;
-    OffsetDateTime::now_utc()
-        .format(&time::macros::format_description!("[year]-[month]-[day]"))
-        .unwrap_or_default()
-}
-
-#[cfg(feature = "ssr")]
 async fn start_server() {
     use axum::Router;
     use exo_core::metadata;
@@ -51,10 +24,11 @@ async fn start_server() {
     use exodata_web::server::data::{
         insights as server_insights, tables as server_tables,
     };
-    use exodata_web::server::functions::DataStats;
+    use exodata_web::server::functions::{DataStats, compute_world_highlights};
     use exodata_web::server::{self, ApiState};
     use leptos::prelude::{get_configuration, provide_context};
     use leptos_axum::{LeptosRoutes, generate_route_list};
+    use std::collections::HashMap;
     use std::path::Path;
     use std::sync::Arc;
     use std::time::Instant;
@@ -123,7 +97,14 @@ async fn start_server() {
     let planet_size_categories =
         aggregation::get_planet_size_categories(&exoplanets_df);
     let planet_mass_bands = aggregation::get_planet_mass_bands(&exoplanets_df);
-    let stellar_classes = aggregation::get_stellar_classes(&stellarhosts_df, 5);
+    let mut class_counts: HashMap<String, usize> =
+        aggregation::get_stellar_classes(&stellarhosts_df, usize::MAX)
+            .into_iter()
+            .collect();
+    let stellar_classes = ["O", "B", "A", "F", "G", "K", "M"]
+        .into_iter()
+        .map(|class| (class.to_string(), class_counts.remove(class).unwrap_or(0)))
+        .collect();
     let planet_temperature_bands =
         aggregation::get_planet_temperature_bands(&exoplanets_df);
     let detection_sources = aggregation::get_detection_sources(&exoplanets_df, 7);
@@ -131,6 +112,8 @@ async fn start_server() {
         aggregation::get_discovery_year_counts(&exoplanets_df, 10);
     let orbital_period_buckets =
         aggregation::get_orbital_period_buckets(&exoplanets_df);
+    let (data_updated, recent_planets) = catalog_update_activity(&exoplanets_df);
+    let worlds = compute_world_highlights(&exoplanets_df, &stellarhosts_df);
     let overview_stats = Arc::new(DataStats {
         stellarhosts_total,
         exoplanets_total,
@@ -144,7 +127,15 @@ async fn start_server() {
         detection_sources,
         discovery_years,
         orbital_period_buckets,
+        data_updated,
+        recent_planets,
+        worlds,
     });
+
+    let highlights = Arc::new(
+        exo_core::highlights::HighlightIndex::build(&exoplanets_df)
+            .unwrap_or_else(|e| panic!("Failed to build highlight index: {e}")),
+    );
 
     let table_cache = server::cache::build_table_cache(400);
     let host_detail_cache = server::cache::build_host_detail_cache(512);
@@ -168,11 +159,9 @@ async fn start_server() {
             .filter(|value| !value.trim().is_empty())
             .unwrap_or_else(|| "https://exodata.space".to_string()),
     );
-    let build_date = compute_build_date(BUILD_TIMESTAMP, BUILD_DATE);
     let sitemaps = Arc::new(
         server::handlers::build_sitemaps(
             site_url.as_str(),
-            &build_date,
             &stellarhosts_df,
             &exoplanets_df,
         )
@@ -195,6 +184,7 @@ async fn start_server() {
         stellarhosts_metadata,
         exoplanets_metadata,
         overview_stats,
+        highlights,
         table_cache,
         host_detail_cache,
         insight_cache,
@@ -203,41 +193,9 @@ async fn start_server() {
 
     // Prewarm default table cache entries before serving any requests.
     let prewarm_started = Instant::now();
-    server_tables::get_stellarhosts_data_cached(
-        &api_state.stellarhosts_df,
-        &api_state.table_cache,
-        server_tables::TableQuery {
-            page: 1,
-            limit: 50,
-            sort_by: None,
-            order: None,
-            selected_columns: None,
-            filter: None,
-        },
-    )
-    .await
-    .unwrap_or_else(|e| {
-        panic!(
-            "Startup prewarm failed for stellarhosts default page: {}",
-            e
-        )
-    });
-    server_tables::get_exoplanets_data_cached(
-        &api_state.exoplanets_df,
-        &api_state.table_cache,
-        server_tables::TableQuery {
-            page: 1,
-            limit: 50,
-            sort_by: None,
-            order: None,
-            selected_columns: None,
-            filter: None,
-        },
-    )
-    .await
-    .unwrap_or_else(|e| {
-        panic!("Startup prewarm failed for exoplanets default page: {}", e)
-    });
+    server_tables::prewarm_default_pages(&api_state)
+        .await
+        .unwrap_or_else(|e| panic!("Startup prewarm failed for {e}"));
     tracing::info!(
         "table cache prewarm complete in {:?}",
         prewarm_started.elapsed()
@@ -336,4 +294,63 @@ async fn start_server() {
     axum::serve(listener, app.into_make_service())
         .await
         .unwrap();
+}
+
+/// Latest `rowupdate` across the exoplanets table and the 20 most recently
+/// updated distinct planets, newest first.
+#[cfg(feature = "ssr")]
+fn catalog_update_activity(
+    exoplanets_df: &polars::prelude::DataFrame,
+) -> (Option<String>, Vec<(String, String)>) {
+    use std::collections::HashMap;
+
+    let (Ok(name_col), Ok(update_col)) = (
+        exoplanets_df.column("pl_name"),
+        exoplanets_df.column("rowupdate"),
+    ) else {
+        return (None, Vec::new());
+    };
+    let names = name_col.as_materialized_series();
+    let updates = update_col.as_materialized_series();
+
+    let mut latest_by_planet: HashMap<String, String> = HashMap::new();
+    let mut data_updated: Option<String> = None;
+
+    for idx in 0..names.len().min(updates.len()) {
+        let Ok(update) = updates.str_value(idx) else {
+            continue;
+        };
+        let update = update.trim();
+        if update.is_empty() {
+            continue;
+        }
+        if data_updated
+            .as_deref()
+            .is_none_or(|current| update > current)
+        {
+            data_updated = Some(update.to_string());
+        }
+        let Ok(name) = names.str_value(idx) else {
+            continue;
+        };
+        let name = name.trim();
+        if name.is_empty() {
+            continue;
+        }
+        latest_by_planet
+            .entry(name.to_string())
+            .and_modify(|current| {
+                if update > current.as_str() {
+                    *current = update.to_string();
+                }
+            })
+            .or_insert_with(|| update.to_string());
+    }
+
+    let mut recent_planets: Vec<(String, String)> =
+        latest_by_planet.into_iter().collect();
+    recent_planets.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    recent_planets.truncate(20);
+
+    (data_updated, recent_planets)
 }

@@ -4,7 +4,7 @@
 ![Rust](https://img.shields.io/badge/rust-1.85%2B-orange?logo=rust)
 ![Leptos](https://img.shields.io/badge/leptos-0.8-blue)
 ![WASM](https://img.shields.io/badge/WASM-535KB-purple)
-![Deploy](https://img.shields.io/badge/deploy-DigitalOcean-blue?logo=digitalocean)
+![Deploy](https://img.shields.io/badge/deploy-NixOS-blue?logo=nixos)
 
 A web application for exploring the NASA Exoplanet Archive data. Browse stellar hosts and exoplanets through an interactive UI or query the data programmatically via REST API.
 
@@ -41,5 +41,5 @@ Open your browser to `http://127.0.0.1:3000`.
 | [MCP Server](docs/mcp.md) | Hosted agent endpoint, tool list, and per-client configuration |
 | [CLI Tools](docs/cli.md) | `exodata` package and commands for catalog queries, downloads, and insights |
 | [Testing](specs/testing.md) | Unit tests, Playwright e2e, code coverage |
-| [Deployment](DEPLOY.md) | Docker, Ansible, DigitalOcean setup |
+| [Deployment](DEPLOY.md) | NixOS VPS, Cachix CI builds, and rollout commands |
 | [Architecture](specs/overview.md) | System design and component overview |
