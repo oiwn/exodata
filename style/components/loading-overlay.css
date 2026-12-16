@@ -1,0 +1,25 @@
+/* Loading overlay backdrop, card, spinner, and label. */
+
+.loading-overlay__backdrop {
+  @apply absolute inset-0 bg-slate-900/40 z-10 rounded-lg;
+}
+
+.loading-overlay {
+  @apply fixed inset-0 z-20 flex flex-col justify-center items-center pointer-events-none;
+}
+
+.loading-overlay__card {
+  @apply bg-slate-800/90 rounded-xl px-6 py-4 flex flex-col items-center shadow-xl border border-slate-700;
+}
+
+.loading-overlay__spinner {
+  @apply animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 border-purple-500;
+}
+
+.loading-overlay__planet {
+  @apply absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-2xl;
+}
+
+.loading-overlay__label {
+  @apply mt-3 text-sm text-gray-300;
+}

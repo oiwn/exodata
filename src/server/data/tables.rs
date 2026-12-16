@@ -4,7 +4,7 @@ use super::rows::dataframe_to_json;
 use crate::components::exoplanets_table::DEFAULT_EXOPLANETS_COLUMNS;
 use crate::components::stellarhosts_table::DEFAULT_STELLARHOSTS_COLUMNS;
 use crate::server::cache::{
-    TableCache, TableCacheValue, TableKind, normalize_table_cache_key,
+    TableCache, TableCacheValue, TableKind, normalize_table_cache_key_with_exact,
 };
 use crate::server::handlers::ApiState;
 use crate::table::build_column_model;
@@ -17,6 +17,9 @@ pub type TableResult = Result<TableCacheValue, String>;
 /// Table configuration for generic data queries.
 pub struct TableConfig<'a> {
     pub default_columns: &'a [&'a str],
+    /// Columns tried (OR) by the exact filter; empty means the first selected
+    /// column.
+    pub exact_match_columns: &'a [&'a str],
 }
 
 /// Query parameters for paginated table data requests.
@@ -88,6 +91,16 @@ pub fn get_table_data(
     query: TableQuery,
     config: TableConfig<'_>,
 ) -> TableResult {
+    get_table_data_with_exact(df, query, config, false)
+}
+
+/// Generic table data query with an optional exact-name filter mode.
+pub fn get_table_data_with_exact(
+    df: &DataFrame,
+    query: TableQuery,
+    config: TableConfig<'_>,
+    exact: bool,
+) -> TableResult {
     let TableQuery {
         page,
         limit,
@@ -111,39 +124,65 @@ pub fn get_table_data(
         return Err("No valid columns selected".to_string());
     }
 
-    df = df
-        .select(columns_to_select.clone())
-        .map_err(|e| format!("Failed to select columns: {}", e))?;
-
     let total_all = df.height();
 
     if let Some(filter_value) = filter {
         let needle = filter_value.trim().to_lowercase();
-        if !needle.is_empty()
-            && let Some(first_col) = columns_to_select.first()
-        {
-            let series = df
-                .column(first_col)
-                .map_err(|e| format!("Failed to read filter column: {}", e))?;
-            let series = if matches!(series.dtype(), DataType::String) {
-                series.clone()
-            } else {
-                series
-                    .cast(&DataType::String)
-                    .map_err(|e| format!("Failed to cast filter column: {}", e))?
-            };
-            let utf8 = series
-                .str()
-                .map_err(|e| format!("Failed to read string column: {}", e))?;
-            let mask: BooleanChunked = utf8
-                .iter()
-                .map(|opt| opt.map(|s| s.to_lowercase().contains(&needle)))
-                .collect();
-            df = df
-                .filter(&mask)
-                .map_err(|e| format!("Failed to apply filter: {}", e))?;
+        if !needle.is_empty() {
+            let filter_columns: Vec<&str> =
+                if exact && !config.exact_match_columns.is_empty() {
+                    config
+                        .exact_match_columns
+                        .iter()
+                        .filter(|col| df.column(col).is_ok())
+                        .copied()
+                        .collect()
+                } else {
+                    columns_to_select.iter().take(1).copied().collect()
+                };
+
+            if !filter_columns.is_empty() {
+                let mut matched_rows = vec![false; df.height()];
+                for filter_column in filter_columns {
+                    let series = df.column(filter_column).map_err(|e| {
+                        format!("Failed to read filter column: {}", e)
+                    })?;
+                    let series = if matches!(series.dtype(), DataType::String) {
+                        series.clone()
+                    } else {
+                        series.cast(&DataType::String).map_err(|e| {
+                            format!("Failed to cast filter column: {}", e)
+                        })?
+                    };
+                    let utf8 = series.str().map_err(|e| {
+                        format!("Failed to read string column: {}", e)
+                    })?;
+                    for (matched, value) in
+                        matched_rows.iter_mut().zip(utf8.iter())
+                    {
+                        let is_match = value.is_some_and(|s| {
+                            if exact {
+                                s.trim().to_lowercase() == needle
+                            } else {
+                                s.to_lowercase().contains(&needle)
+                            }
+                        });
+                        if is_match {
+                            *matched = true;
+                        }
+                    }
+                }
+                let mask: BooleanChunked = matched_rows.into_iter().collect();
+                df = df
+                    .filter(&mask)
+                    .map_err(|e| format!("Failed to apply filter: {}", e))?;
+            }
         }
     }
+
+    df = df
+        .select(columns_to_select.clone())
+        .map_err(|e| format!("Failed to select columns: {}", e))?;
 
     if let Some(sort_col) = &sort_by
         && columns_to_select.contains(&sort_col.as_str())
@@ -187,18 +226,36 @@ pub fn get_table_data(
 }
 
 pub fn get_stellarhosts_data(df: &DataFrame, query: TableQuery) -> TableResult {
+    get_stellarhosts_data_with_exact(df, query, false)
+}
+
+pub fn get_stellarhosts_data_with_exact(
+    df: &DataFrame,
+    query: TableQuery,
+    exact: bool,
+) -> TableResult {
     let default_columns =
         vec!["hostname", "sy_dist", "st_teff", "st_mass", "sy_pnum"];
-    get_table_data(
+    get_table_data_with_exact(
         df,
         query,
         TableConfig {
             default_columns: &default_columns,
+            exact_match_columns: &[],
         },
+        exact,
     )
 }
 
 pub fn get_exoplanets_data(df: &DataFrame, query: TableQuery) -> TableResult {
+    get_exoplanets_data_with_exact(df, query, false)
+}
+
+pub fn get_exoplanets_data_with_exact(
+    df: &DataFrame,
+    query: TableQuery,
+    exact: bool,
+) -> TableResult {
     let default_columns = vec![
         "pl_name",
         "hostname",
@@ -208,12 +265,14 @@ pub fn get_exoplanets_data(df: &DataFrame, query: TableQuery) -> TableResult {
         "pl_rade",
         "pl_bmasse",
     ];
-    get_table_data(
+    get_table_data_with_exact(
         df,
         query,
         TableConfig {
             default_columns: &default_columns,
+            exact_match_columns: &["pl_name", "hostname"],
         },
+        exact,
     )
 }
 
@@ -228,6 +287,14 @@ fn normalize_exoplanets_website_query(mut query: TableQuery) -> TableQuery {
 pub fn get_exoplanets_website_data(
     df: &DataFrame,
     query: TableQuery,
+) -> TableResult {
+    get_exoplanets_website_data_with_exact(df, query, false)
+}
+
+pub fn get_exoplanets_website_data_with_exact(
+    df: &DataFrame,
+    query: TableQuery,
+    exact: bool,
 ) -> TableResult {
     let mut query = normalize_exoplanets_website_query(query);
     let mut df = df.clone();
@@ -262,7 +329,7 @@ pub fn get_exoplanets_website_data(
             .collect(),
         );
     }
-    get_exoplanets_data(&df, query)
+    get_exoplanets_data_with_exact(&df, query, exact)
 }
 
 pub async fn get_stellarhosts_data_cached(
@@ -270,7 +337,16 @@ pub async fn get_stellarhosts_data_cached(
     table_cache: &TableCache,
     query: TableQuery,
 ) -> TableResult {
-    let key = normalize_table_cache_key(
+    get_stellarhosts_data_cached_with_exact(df, table_cache, query, false).await
+}
+
+pub async fn get_stellarhosts_data_cached_with_exact(
+    df: &DataFrame,
+    table_cache: &TableCache,
+    query: TableQuery,
+    exact: bool,
+) -> TableResult {
+    let key = normalize_table_cache_key_with_exact(
         TableKind::StellarHosts,
         query.page,
         query.limit,
@@ -278,6 +354,7 @@ pub async fn get_stellarhosts_data_cached(
         query.order.clone(),
         query.selected_columns.clone(),
         query.filter.clone(),
+        exact,
     );
 
     if let Some(cached) = table_cache.get(&key).await {
@@ -285,12 +362,11 @@ pub async fn get_stellarhosts_data_cached(
     }
 
     let df = df.clone();
-    let value =
-        tokio::task::spawn_blocking(move || get_stellarhosts_data(&df, query))
-            .await
-            .map_err(|e| {
-                format!("Failed to join stellarhosts blocking task: {}", e)
-            })??;
+    let value = tokio::task::spawn_blocking(move || {
+        get_stellarhosts_data_with_exact(&df, query, exact)
+    })
+    .await
+    .map_err(|e| format!("Failed to join stellarhosts blocking task: {}", e))??;
 
     table_cache.insert(key, value.clone()).await;
 
@@ -302,7 +378,16 @@ pub async fn get_exoplanets_data_cached(
     table_cache: &TableCache,
     query: TableQuery,
 ) -> TableResult {
-    get_exoplanets_data_cached_impl(df, table_cache, query, false).await
+    get_exoplanets_data_cached_impl(df, table_cache, query, false, false).await
+}
+
+pub async fn get_exoplanets_data_cached_with_exact(
+    df: &DataFrame,
+    table_cache: &TableCache,
+    query: TableQuery,
+    exact: bool,
+) -> TableResult {
+    get_exoplanets_data_cached_impl(df, table_cache, query, false, exact).await
 }
 
 pub async fn get_exoplanets_website_data_cached(
@@ -315,6 +400,23 @@ pub async fn get_exoplanets_website_data_cached(
         table_cache,
         normalize_exoplanets_website_query(query),
         true,
+        false,
+    )
+    .await
+}
+
+pub async fn get_exoplanets_website_data_cached_with_exact(
+    df: &DataFrame,
+    table_cache: &TableCache,
+    query: TableQuery,
+    exact: bool,
+) -> TableResult {
+    get_exoplanets_data_cached_impl(
+        df,
+        table_cache,
+        normalize_exoplanets_website_query(query),
+        true,
+        exact,
     )
     .await
 }
@@ -324,8 +426,9 @@ async fn get_exoplanets_data_cached_impl(
     table_cache: &TableCache,
     query: TableQuery,
     website: bool,
+    exact: bool,
 ) -> TableResult {
-    let key = normalize_table_cache_key(
+    let key = normalize_table_cache_key_with_exact(
         if website {
             TableKind::ExoplanetsWebsite
         } else {
@@ -337,6 +440,7 @@ async fn get_exoplanets_data_cached_impl(
         query.order.clone(),
         query.selected_columns.clone(),
         query.filter.clone(),
+        exact,
     );
 
     if let Some(cached) = table_cache.get(&key).await {
@@ -349,9 +453,9 @@ async fn get_exoplanets_data_cached_impl(
     let df = df.clone();
     let value = tokio::task::spawn_blocking(move || {
         if website {
-            get_exoplanets_website_data(&df, query)
+            get_exoplanets_website_data_with_exact(&df, query, exact)
         } else {
-            get_exoplanets_data(&df, query)
+            get_exoplanets_data_with_exact(&df, query, exact)
         }
     })
     .await
@@ -360,4 +464,89 @@ async fn get_exoplanets_data_cached_impl(
     table_cache.insert(key, value.clone()).await;
 
     Ok(value)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tiny_exoplanets_df() -> DataFrame {
+        df! {
+            "pl_name" => &["Kepler-55 b", "Kepler-55 c", "Kepler-550 b"],
+            "hostname" => &["Kepler-55", "Kepler-55", "Kepler-550"],
+            "discoverymethod" => &["Transit", "Transit", "Transit"],
+        }
+        .unwrap()
+    }
+
+    fn name_filter_query(filter: &str) -> TableQuery {
+        TableQuery {
+            page: 1,
+            limit: 50,
+            sort_by: None,
+            order: None,
+            selected_columns: Some(vec!["pl_name".to_string()]),
+            filter: Some(filter.to_string()),
+        }
+    }
+
+    #[test]
+    fn exact_filter_matches_planet_or_host_name() {
+        let df = tiny_exoplanets_df();
+        let result = get_exoplanets_data_with_exact(
+            &df,
+            name_filter_query("Kepler-55"),
+            true,
+        )
+        .unwrap();
+
+        assert_eq!(result.total, 2);
+        let names: Vec<_> = result
+            .rows
+            .iter()
+            .map(|row| row["pl_name"].as_str().unwrap())
+            .collect();
+        assert!(names.contains(&"Kepler-55 b"));
+        assert!(names.contains(&"Kepler-55 c"));
+        assert!(!names.contains(&"Kepler-550 b"));
+    }
+
+    #[test]
+    fn exact_filter_is_trimmed_and_case_insensitive() {
+        let df = tiny_exoplanets_df();
+        let result = get_exoplanets_data_with_exact(
+            &df,
+            name_filter_query("  kepler-55 B "),
+            true,
+        )
+        .unwrap();
+
+        assert_eq!(result.total, 1);
+        assert_eq!(result.rows[0]["pl_name"], "Kepler-55 b");
+    }
+
+    #[test]
+    fn default_filter_still_matches_substrings() {
+        let df = tiny_exoplanets_df();
+        let result = get_exoplanets_data_with_exact(
+            &df,
+            name_filter_query("Kepler-55"),
+            false,
+        )
+        .unwrap();
+
+        assert_eq!(result.total, 3);
+        assert!(
+            result
+                .rows
+                .iter()
+                .any(|row| row["pl_name"] == "Kepler-55 b")
+        );
+        assert!(
+            result
+                .rows
+                .iter()
+                .any(|row| row["pl_name"] == "Kepler-550 b")
+        );
+    }
 }

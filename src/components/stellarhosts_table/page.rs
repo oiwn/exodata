@@ -3,7 +3,7 @@ use crate::components::catalog_table::{
     CatalogTablePageHeader, CatalogTablePageShell, CatalogTableResult,
     catalog_not_found_view,
 };
-use crate::components::column_selector::ColumnSelector;
+use crate::components::column_selector::{ColumnPreset, ColumnSelector};
 use crate::components::loading_overlay::LoadingOverlay;
 use crate::i18n::*;
 use crate::locale::localized_path;
@@ -22,6 +22,14 @@ use leptos_router::lazy_route;
 const STELLARHOSTS_BASE_PATH: &str = "/stellarhosts";
 pub const DEFAULT_STELLARHOSTS_COLUMNS: [&str; 5] =
     ["hostname", "sy_dist", "st_teff", "st_mass", "sy_pnum"];
+const STELLARHOST_PRESET_PHYSICAL_COLUMNS: [&str; 8] = [
+    "hostname", "st_teff", "st_rad", "st_mass", "st_met", "st_logg", "st_lum",
+    "st_age",
+];
+const STELLARHOST_PRESET_MOTION_COLUMNS: [&str; 6] =
+    ["hostname", "sy_dist", "sy_plx", "st_radv", "ra", "dec"];
+const STELLARHOST_PRESET_REFERENCES_COLUMNS: [&str; 4] =
+    ["hostname", "sy_dist", "st_refname", "sy_refname"];
 
 fn navigate_stellarhosts(
     navigate: &impl Fn(&str, NavigateOptions),
@@ -60,6 +68,7 @@ pub fn StellarHostsTablePage() -> impl IntoView {
             q.get("order").as_deref(),
             q.get("columns").as_deref(),
             q.get("filter").as_deref(),
+            q.get("exact").as_deref(),
             &DEFAULT_STELLARHOSTS_COLUMNS,
         )
     });
@@ -91,6 +100,7 @@ pub fn StellarHostsTablePage() -> impl IntoView {
         initial.state.sort_order,
         initial.state.columns,
         initial.state.filter,
+        initial.state.exact,
     );
     let (selector_is_open, set_selector_is_open) = signal(false);
     let (is_loading, set_is_loading) = signal(false);
@@ -115,9 +125,10 @@ pub fn StellarHostsTablePage() -> impl IntoView {
                 table_state.sort_order.get(),
                 fetch_columns.get(),
                 table_state.filter_text.get(),
+                table_state.exact_filter.get(),
             )
         },
-        move |(page, sort_col, order, columns, filter)| async move {
+        move |(page, sort_col, order, columns, filter, exact)| async move {
             let columns_param = if columns.is_empty() {
                 None
             } else {
@@ -135,6 +146,7 @@ pub fn StellarHostsTablePage() -> impl IntoView {
                 Some(order),
                 columns_param,
                 filter_param,
+                exact,
             )
             .await
         },
@@ -229,6 +241,23 @@ pub fn StellarHostsTablePage() -> impl IntoView {
         }
     });
 
+    let on_exact_change = Callback::new({
+        let navigate = navigate.clone();
+        move |exact: bool| {
+            let query = table_state.query().with_exact(exact);
+            table_state.set_query(query.clone());
+            navigate_stellarhosts(
+                &navigate,
+                &query,
+                NavigateOptions {
+                    scroll: false,
+                    ..Default::default()
+                },
+                i18n.get_locale_untracked(),
+            );
+        }
+    });
+
     let on_page_change = Callback::new({
         let navigate = navigate.clone();
         move |page: usize| {
@@ -259,6 +288,25 @@ pub fn StellarHostsTablePage() -> impl IntoView {
         }
     });
 
+    let column_presets = vec![
+        ColumnPreset::new(
+            t_string!(i18n, table_controls.preset_basic),
+            &DEFAULT_STELLARHOSTS_COLUMNS,
+        ),
+        ColumnPreset::new(
+            t_string!(i18n, table_controls.preset_physical),
+            &STELLARHOST_PRESET_PHYSICAL_COLUMNS,
+        ),
+        ColumnPreset::new(
+            t_string!(i18n, table_controls.preset_motion),
+            &STELLARHOST_PRESET_MOTION_COLUMNS,
+        ),
+        ColumnPreset::new(
+            t_string!(i18n, table_controls.preset_references),
+            &STELLARHOST_PRESET_REFERENCES_COLUMNS,
+        ),
+    ];
+
     view! {
         <CatalogTableMeta
             title=crate::metadata_helpers::stellarhosts_title()
@@ -279,6 +327,7 @@ pub fn StellarHostsTablePage() -> impl IntoView {
                 on_change=on_columns_change
                 is_open=selector_is_open
                 on_toggle=Callback::new(move |state| set_selector_is_open.set(state))
+                presets=column_presets
             />
 
             <div class="catalog-table-page__content">
@@ -296,6 +345,7 @@ pub fn StellarHostsTablePage() -> impl IntoView {
                                     can_go_next=can_go_next()
                                     on_sort=on_sort
                                     on_filter_commit=on_filter_commit
+                                    on_exact_change=on_exact_change
                                     on_prev_page=on_prev_page
                                     on_next_page=on_next_page
                                     on_page_change=on_page_change

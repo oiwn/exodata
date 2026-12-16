@@ -62,6 +62,15 @@ pub struct HostStarSummary {
     pub luminosity: Option<NumericFieldSummary>,
     pub metallicity: Option<NumericFieldSummary>,
     pub logg: Option<NumericFieldSummary>,
+    #[serde(default)]
+    pub selection: Option<HostRecordSelection>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct HostRecordSelection {
+    pub populated_fields: usize,
+    pub total_fields: usize,
+    pub tied_best_rows: usize,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -130,7 +139,9 @@ pub fn build_canonical_host(
     let selected = selected_record_index.map(|index| &records[index]);
     let identity = build_identity(hostname, &records);
     let system = build_system_summary(&records, all_metadata, selected);
-    let star = build_star_summary(&records, all_metadata, selected);
+    let mut star = build_star_summary(&records, all_metadata, selected);
+    star.selection =
+        selected_record_index.map(|index| summarize_selection(&records, index));
     let provenance = build_provenance_summary(&records);
     let provenance_columns = PROVENANCE_COLUMNS
         .iter()
@@ -229,7 +240,39 @@ fn build_star_summary(
             records, "st_met", metadata, selected,
         ),
         logg: summarize_numeric_field(records, "st_logg", metadata, selected),
+        selection: None,
     }
+}
+
+fn summarize_selection(
+    records: &[Value],
+    selected_index: usize,
+) -> HostRecordSelection {
+    let scores = records.iter().map(host_summary_score).collect::<Vec<_>>();
+    let populated_fields = scores.get(selected_index).copied().unwrap_or(0);
+    let tied_best_rows = scores
+        .iter()
+        .filter(|score| **score == populated_fields)
+        .count();
+
+    HostRecordSelection {
+        populated_fields,
+        total_fields: exo_core::selection::HOST_SUMMARY_FIELDS.len(),
+        tied_best_rows,
+    }
+}
+
+fn host_summary_score(row: &Value) -> usize {
+    exo_core::selection::HOST_SUMMARY_FIELDS
+        .iter()
+        .filter(|&&field| {
+            if field == "st_spectype" {
+                row[field].as_str().is_some_and(|s| !s.trim().is_empty())
+            } else {
+                row[field].as_f64().is_some_and(f64::is_finite)
+            }
+        })
+        .count()
 }
 
 fn build_provenance_summary(records: &[Value]) -> HostProvenanceSummary {
@@ -576,6 +619,28 @@ mod tests {
         assert_eq!(host.star.spectype.as_ref().unwrap().value, "K1-K2 V");
         assert_eq!(host.system.planet_count.as_ref().unwrap().value, json!(1));
         assert_eq!(host.provenance.stellar_refs.len(), 2);
+        let selection = host.star.selection.as_ref().unwrap();
+        assert_eq!(selection.populated_fields, 4);
+        assert_eq!(selection.total_fields, 10);
+        assert_eq!(selection.tied_best_rows, 3);
+    }
+
+    #[test]
+    fn selection_records_score_and_tie_count_for_the_adopted_row() {
+        let df = df! {
+            "hostname" => &["Test", "Test", "Test"],
+            "st_teff" => &[Some(4000.0), Some(4100.0), Some(4200.0)],
+            "st_mass" => &[Some(1.0), Some(1.1), None],
+            "st_refname" => &["Source A", "Source B", "Source C"],
+        }
+        .unwrap();
+        let host = build_canonical_host("Test", &df, &HashMap::new()).unwrap();
+        let selection = host.star.selection.as_ref().unwrap();
+
+        assert_eq!(host.selected_record_index, Some(0));
+        assert_eq!(selection.populated_fields, 2);
+        assert_eq!(selection.total_fields, 10);
+        assert_eq!(selection.tied_best_rows, 2);
     }
 
     #[test]

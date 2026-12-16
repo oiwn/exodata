@@ -1,4 +1,4 @@
-/* Homepage layout, instrument panels, recent-updates tape, and project copy. */
+/* Homepage layout, instrument panels, recent-updates tape, and science blocks. */
 
 /* --- Hero content (decorative layers stay in backdrop.css) --- */
 
@@ -67,7 +67,7 @@
 /* --- Distribution panels --- */
 
 .stat-section {
-  @apply rounded-card bg-panel/50 backdrop-blur-sm border border-border p-8 hover:border-border-strong transition-all duration-300;
+  @apply h-full rounded-card bg-panel/50 backdrop-blur-sm border border-border p-8 hover:border-border-strong transition-all duration-300;
 }
 
 .stat-section__header {
@@ -168,62 +168,141 @@
   @apply font-mono text-xs tabular-nums text-muted-faint;
 }
 
-/* --- Homepage project copy --- */
+/* --- Homepage science blocks --- */
 
-.home-sections {
-  @apply grid grid-cols-1 lg:grid-cols-2 gap-6 items-start;
+.home-blocks {
+  @apply space-y-10;
 }
 
-.home-section {
-  @apply relative rounded-card border border-border bg-panel/40 p-6 md:p-8 backdrop-blur-sm;
+.home-block {
+  @apply rounded-card border border-border bg-panel/40 p-6 backdrop-blur-sm md:p-8;
 }
 
-.home-section::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 1.5rem;
-  bottom: 1.5rem;
-  width: 2px;
-  border-radius: 9999px;
-  background: linear-gradient(
-    to bottom,
-    var(--color-accent),
-    var(--color-secondary)
-  );
-  opacity: 0.55;
+.home-block__head {
+  @apply mb-6 flex flex-wrap items-end justify-between gap-4;
 }
 
-.home-section__index {
-  @apply mb-3 block font-mono text-xs tracking-[0.2em] text-accent-cyan/80;
+.home-block__copy {
+  @apply max-w-3xl;
 }
 
-.home-section__title {
-  @apply mb-3 text-xl font-semibold text-text md:text-2xl;
+.home-block__title {
+  @apply mb-2 text-2xl font-semibold tracking-tight text-white md:text-3xl;
 }
 
-.home-section__body {
+.home-block__body {
   @apply text-sm leading-6 text-text-soft md:text-base md:leading-7;
 }
 
-.home-section__meta {
-  @apply mt-4 font-mono text-xs tabular-nums text-accent-cyan;
+.home-block__more {
+  @apply inline-flex items-center whitespace-nowrap rounded-lg border border-accent/40 bg-accent/10 px-3 py-1.5 text-sm font-medium text-accent-soft transition-colors hover:border-accent hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent;
 }
 
-.home-access-list {
-  @apply mt-4 space-y-2;
+.home-block__cards {
+  @apply grid items-stretch gap-4;
 }
 
-.home-access-link {
-  @apply flex flex-col gap-1 rounded-lg border border-border/70 bg-surface/40 px-3 py-2.5 transition-colors hover:border-accent/50 hover:bg-surface/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent;
+.home-block__cards--four {
+  @apply grid-cols-1 sm:grid-cols-2 lg:grid-cols-4;
 }
 
-.home-access-link__label {
-  @apply text-sm font-medium text-accent-soft;
+.home-block__cards--three {
+  @apply grid-cols-1 sm:grid-cols-2 lg:grid-cols-3;
 }
 
-.home-access-link__desc {
-  @apply text-xs leading-5 text-muted;
+.home-block__cards--seven {
+  @apply grid-cols-1 sm:grid-cols-2 lg:grid-cols-7;
+}
+
+.home-block__cards--chips {
+  @apply flex flex-wrap gap-2;
+}
+
+.home-card {
+  @apply flex h-full flex-col gap-2 rounded-xl border border-border/80 bg-surface-raised/50 p-4 text-left transition-colors hover:border-border-strong hover:bg-panel/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent;
+}
+
+.home-card__art {
+  @apply mb-1 flex aspect-square w-full items-center justify-center text-accent-cyan;
+}
+
+/* Method cards: pictogram on the left, title and count stacked on the right. */
+.home-card--method {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.75rem;
+  row-gap: 0.125rem;
+  align-content: center;
+  @apply py-3;
+}
+
+.home-card--method .home-card__art {
+  @apply mb-0 h-9 w-9 self-center;
+  aspect-ratio: auto;
+  grid-row: span 2;
+}
+
+.home-card--star {
+  @apply items-center text-center;
+}
+
+.home-card__fact {
+  @apply flex items-start gap-2;
+}
+
+.home-card__bullet {
+  @apply font-mono leading-6 text-accent-cyan;
+}
+
+.star-swatch {
+  display: block;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 35% 35%,
+    #ffffff 0%,
+    var(--star-color) 70%
+  );
+}
+
+.home-card__title {
+  @apply text-base font-semibold leading-6 text-white;
+}
+
+.home-card__line {
+  @apply text-sm leading-6 text-muted;
+}
+
+.home-card__meta {
+  @apply font-mono text-xs tabular-nums text-accent-cyan;
+}
+
+.home-card__meta--muted {
+  @apply text-muted-faint;
+}
+
+.home-card__letter {
+  @apply text-2xl font-semibold leading-none text-white;
+}
+
+.glossary-chip {
+  @apply rounded-full border border-border bg-surface/40 px-3 py-1.5 text-sm text-accent-soft transition-colors hover:border-accent/50 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent;
+}
+
+/* --- Loading and error states --- */
+
+.home-loading__spinner {
+  @apply animate-spin rounded-full h-20 w-20 border-t-4 border-b-4 border-purple-500;
+}
+
+.home-loading__icon {
+  @apply absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-4xl;
+}
+
+.home-error {
+  @apply max-w-2xl mx-auto mt-10 bg-red-900/50 border-2 border-red-500 text-red-100 px-6 py-4 rounded-xl backdrop-blur-sm;
 }
 
 /* --- Motion --- */

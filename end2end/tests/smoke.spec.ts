@@ -127,7 +127,14 @@ test("SEO detail metadata is clean during client navigation", async ({ page, req
       await expect(page).toHaveURL(new RegExp(`${prefix}/${entity}/`));
       await expect(page.locator('head meta[name="description"]')).toHaveCount(1);
       await expect(page.locator('head link[rel="canonical"]')).toHaveCount(1);
-      await expect(page.locator('head meta[name="robots"]')).toHaveCount(0);
+      // Untranslated locale detail pages are noindex (seo-indexing-drop R4);
+      // English detail pages carry no robots meta.
+      if (prefix) {
+        await expect(page.locator('head meta[name="robots"]')).toHaveCount(1);
+        await expect(page.locator('head meta[name="robots"]')).toHaveAttribute("content", "noindex");
+      } else {
+        await expect(page.locator('head meta[name="robots"]')).toHaveCount(0);
+      }
       await expect(page).toHaveTitle(title);
       await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
       await page.evaluate(() => document.getElementById("seo-navigation-probe")?.remove());

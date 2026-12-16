@@ -10,6 +10,15 @@ use crate::metadata_helpers::{
 use crate::{i18n::*, locale::localized_path};
 // Import server function and types - #[server] macro handles client/server compilation
 use crate::components::homepage_manual::HomepageManual;
+use crate::components::learn::methods;
+use crate::components::learn::pictograms::{
+    Pictogram, PictogramIcon, method_pictogram, star_class_color,
+};
+use crate::components::learn::stars;
+use crate::components::learn::worlds::WorldCards;
+use crate::components::learn::{
+    GLOSSARY, method_path, short_count, star_host_count, star_path,
+};
 use crate::server::functions::{DataStats, get_stats};
 use crate::structured_data::{StructuredData, website_schema};
 
@@ -103,8 +112,8 @@ pub fn OverviewPage() -> impl IntoView {
                         view! {
                             <div class="flex flex-col justify-center items-center py-20">
                                 <div class="relative">
-                                    <div class="animate-spin rounded-full h-20 w-20 border-t-4 border-b-4 border-purple-500"></div>
-                                    <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-4xl">
+                                    <div class="home-loading__spinner"></div>
+                                    <div class="home-loading__icon">
                                         "🪐"
                                     </div>
                                 </div>
@@ -123,7 +132,7 @@ pub fn OverviewPage() -> impl IntoView {
                                         <StatsOverview stats=stats.clone()/>
                                         <RecentPlanetsTape stats=stats.clone()/>
                                         <DetailedStats stats=stats.clone()/>
-                                        <HomeProjectText stats=stats/>
+                                        <HomeScienceBlocks stats=stats/>
                                     </div>
                                     <HomepageManual/>
                                 </div>
@@ -131,7 +140,7 @@ pub fn OverviewPage() -> impl IntoView {
                             Err(err) => {
                                 let error_msg = format!("{}: {err}", t_string!(i18n, home.error_loading));
                                 leptos::either::Either::Right(view! {
-                                    <div class="max-w-2xl mx-auto mt-10 bg-red-900/50 border-2 border-red-500 text-red-100 px-6 py-4 rounded-xl backdrop-blur-sm">
+                                    <div class="home-error">
                                         <div class="flex items-center gap-3">
                                             <span class="text-2xl">"⚠️"</span>
                                             <div>
@@ -322,111 +331,247 @@ fn recent_planet_item(
     }
 }
 
+const CONCEPT_CARDS: [(&str, &str); 4] = [
+    (
+        "Star",
+        "Every known planet orbits a star, from cool red dwarfs to hot blue giants.",
+    ),
+    (
+        "Orbit",
+        "Gravity sets the path: close-in planets race around in days, distant giants take millennia.",
+    ),
+    (
+        "Transit dip",
+        "When a planet crosses its star's face, it blocks a tiny, recurring slice of light.",
+    ),
+    (
+        "Wobble",
+        "A planet's pull makes its host star move in a small mirror-image orbit.",
+    ),
+];
+
 #[component]
-fn HomeProjectText(stats: DataStats) -> impl IntoView {
+fn HomeBlock(
+    id: &'static str,
+    #[prop(into)] title: String,
+    #[prop(into)] body: String,
+    #[prop(into)] more_href: String,
+    #[prop(into)] more_label: String,
+    cards_class: &'static str,
+    children: Children,
+) -> impl IntoView {
+    let heading_id = format!("{id}-title");
+    let labelled_by = heading_id.clone();
+    let cards_class = format!("home-block__cards {cards_class}");
+    view! {
+        <section class="home-block reveal" aria-labelledby=labelled_by>
+            <div class="home-block__head">
+                <div class="home-block__copy">
+                    <h2 id=heading_id class="home-block__title">{title}</h2>
+                    <p class="home-block__body">{body}</p>
+                </div>
+                <A href=more_href attr:class="home-block__more">
+                    {more_label}
+                    " →"
+                </A>
+            </div>
+            <div class=cards_class>{children()}</div>
+        </section>
+    }
+}
+
+#[component]
+fn HomeScienceBlocks(stats: DataStats) -> impl IntoView {
     let i18n = use_i18n();
     let locale = i18n.get_locale_untracked();
-    let refresh_date = stats.data_updated.clone().unwrap_or_else(|| {
-        td_string!(locale, home.data_refresh_unknown).to_string()
-    });
-    let planets = stats.exoplanets_total;
-    let hosts = stats.stellarhosts_total;
-    let access_links = [
+    let concept_cards = CONCEPT_CARDS
+        .into_iter()
+        .map(|(label, line)| {
+            view! {
+                <div class="home-card home-card--concept">
+                    <div class="home-card__fact">
+                        <span class="home-card__bullet" aria-hidden="true">
+                            "•"
+                        </span>
+                        <h3 class="home-card__title">{label}</h3>
+                    </div>
+                    <p class="home-card__line">{line}</p>
+                </div>
+            }
+        })
+        .collect::<Vec<_>>();
+    let method_cards = methods::PAGES
+        .iter()
+        .map(|page| {
+            let href = localized_path(&method_path(page.slug), locale);
+            let count = short_count(page, &stats).unwrap_or_default();
+            let kind = method_pictogram(page.slug);
+            view! {
+                <A href=href attr:class="home-card home-card--method">
+                    <div class="home-card__art">
+                        <PictogramIcon kind/>
+                    </div>
+                    <span class="home-card__title">{page.title}</span>
+                    <span class="home-card__meta">{count}</span>
+                </A>
+            }
+        })
+        .collect::<Vec<_>>();
+    let star_cards = stars::PAGES
+        .iter()
+        .filter_map(|page| {
+            let class = stars::class_letter(page.slug);
+            let count = star_host_count(&stats, class);
+            if count == 0 {
+                return None;
+            }
+            let href = localized_path(&star_path(page.slug), locale);
+            let temperature = stars::temperature_range(page.slug);
+            let count_label = if count == 1 {
+                "1 host star".to_string()
+            } else {
+                format!("{count} host stars")
+            };
+            Some(view! {
+                <A href=href attr:class="home-card home-card--star">
+                    <span
+                        class="star-swatch"
+                        style=format!("--star-color: {};", star_class_color(class))
+                        aria-hidden="true"
+                    ></span>
+                    <span class="home-card__letter">{class}</span>
+                    <span class="home-card__meta">{temperature}</span>
+                    <span class="home-card__meta home-card__meta--muted">
+                        {count_label}
+                    </span>
+                </A>
+            })
+        })
+        .collect::<Vec<_>>();
+    let world_highlights = stats.worlds;
+    let glossary_chips = GLOSSARY
+        .iter()
+        .take(8)
+        .map(|term| {
+            let href = format!(
+                "{}#{}",
+                localized_path("/learn/glossary", locale),
+                term.id
+            );
+            view! {
+                <A href=href attr:class="glossary-chip">
+                    {term.term}
+                </A>
+            }
+        })
+        .collect::<Vec<_>>();
+    let data_links = [
         (
             td_string!(locale, home.access_website_title),
             td_string!(locale, home.access_website_desc),
             localized_path("/docs", locale),
+            Pictogram::Web,
         ),
         (
             td_string!(locale, home.access_api_title),
             td_string!(locale, home.access_api_desc),
             localized_path("/docs/api", locale),
+            Pictogram::RestApi,
         ),
         (
             td_string!(locale, home.access_mcp_title),
             td_string!(locale, home.access_mcp_desc),
             localized_path("/docs/mcp", locale),
+            Pictogram::Mcp,
         ),
         (
             td_string!(locale, home.access_cli_title),
             td_string!(locale, home.access_cli_desc),
             localized_path("/docs/cli", locale),
-        ),
-        (
-            td_string!(locale, home.access_exports_title),
-            td_string!(locale, home.access_exports_desc),
-            localized_path("/docs/api#detail-page-exports", locale),
+            Pictogram::Cli,
         ),
     ];
 
     view! {
-        <div class="home-sections">
-            <section
-                class="home-section reveal"
-                aria-labelledby="home-about-title"
+        <div class="home-blocks">
+            <HomeBlock
+                id="home-learn"
+                title=t_string!(i18n, learn.home_exoplanets_title)
+                body=t_string!(i18n, learn.home_exoplanets_body)
+                more_href=localized_path("/learn", locale)
+                more_label=t_string!(i18n, learn.home_more)
+                cards_class="home-block__cards--four"
             >
-                <span class="home-section__index" aria-hidden="true">"01"</span>
-                <h2 id="home-about-title" class="home-section__title">
-                    {t!(i18n, home.about_title)}
-                </h2>
-                <p class="home-section__body">
-                    {t!(i18n, home.about_body, planets = planets, hosts = hosts)}
-                </p>
-            </section>
-            <section
-                class="home-section reveal"
-                aria-labelledby="home-data-source-title"
+                {concept_cards}
+            </HomeBlock>
+
+            <HomeBlock
+                id="home-methods"
+                title=t_string!(i18n, learn.home_methods_title)
+                body=t_string!(i18n, learn.home_methods_body)
+                more_href=localized_path("/learn/methods", locale)
+                more_label=t_string!(i18n, learn.home_more)
+                cards_class="home-block__cards--three"
             >
-                <span class="home-section__index" aria-hidden="true">"02"</span>
-                <h2 id="home-data-source-title" class="home-section__title">
-                    {t!(i18n, home.data_source_title)}
-                </h2>
-                <p class="home-section__body">
-                    {t!(i18n, home.data_source_body)}
-                </p>
-                <p class="home-section__meta">
-                    {t!(i18n, home.data_refreshed, date = refresh_date)}
-                </p>
-            </section>
-            <section
-                class="home-section reveal"
-                aria-labelledby="home-access-title"
+                {method_cards}
+            </HomeBlock>
+
+            <HomeBlock
+                id="home-stars"
+                title=t_string!(i18n, learn.home_stars_title)
+                body=t_string!(i18n, learn.home_stars_body)
+                more_href=localized_path("/learn/stars", locale)
+                more_label=t_string!(i18n, learn.home_more)
+                cards_class="home-block__cards--seven"
             >
-                <span class="home-section__index" aria-hidden="true">"03"</span>
-                <h2 id="home-access-title" class="home-section__title">
-                    {t!(i18n, home.access_title)}
-                </h2>
-                <p class="home-section__body">
-                    {t!(i18n, home.access_intro)}
-                </p>
-                <ul class="home-access-list">
-                    {access_links
-                        .into_iter()
-                        .map(|(label, description, href)| {
-                            view! {
-                                <li>
-                                    <a href=href class="home-access-link">
-                                        <span class="home-access-link__label">{label}</span>
-                                        <span class="home-access-link__desc">{description}</span>
-                                    </a>
-                                </li>
-                            }
-                        })
-                        .collect::<Vec<_>>()}
-                </ul>
-            </section>
-            <section
-                class="home-section reveal"
-                aria-labelledby="home-independence-title"
+                {star_cards}
+            </HomeBlock>
+
+            <HomeBlock
+                id="home-worlds"
+                title=t_string!(i18n, learn.home_worlds_title)
+                body=t_string!(i18n, learn.home_worlds_body)
+                more_href=localized_path("/learn/worlds", locale)
+                more_label=t_string!(i18n, learn.home_more)
+                cards_class="home-block__cards--three"
             >
-                <span class="home-section__index" aria-hidden="true">"04"</span>
-                <h2 id="home-independence-title" class="home-section__title">
-                    {t!(i18n, home.independence_title)}
-                </h2>
-                <p class="home-section__body">
-                    {t!(i18n, home.independence_body)}
-                </p>
-            </section>
+                <WorldCards highlights=world_highlights sentence=false/>
+            </HomeBlock>
+
+            <HomeBlock
+                id="home-glossary"
+                title=t_string!(i18n, learn.home_glossary_title)
+                body=t_string!(i18n, learn.home_glossary_body)
+                more_href=localized_path("/learn/glossary", locale)
+                more_label=t_string!(i18n, learn.home_more)
+                cards_class="home-block__cards--chips"
+            >
+                {glossary_chips}
+            </HomeBlock>
+
+            <HomeBlock
+                id="home-data"
+                title=t_string!(i18n, learn.home_data_title)
+                body=t_string!(i18n, learn.home_data_body)
+                more_href=localized_path("/docs", locale)
+                more_label=t_string!(i18n, learn.home_more)
+                cards_class="home-block__cards--four"
+            >
+                {data_links
+                    .into_iter()
+                    .map(|(label, description, href, kind)| {
+                        view! {
+                            <A href=href attr:class="home-card home-card--data">
+                                <div class="home-card__art">
+                                    <PictogramIcon kind/>
+                                </div>
+                                <span class="home-card__title">{label}</span>
+                                <span class="home-card__line">{description}</span>
+                            </A>
+                        }
+                    })
+                    .collect::<Vec<_>>()}
+            </HomeBlock>
         </div>
     }
 }
@@ -439,7 +584,10 @@ fn DetailedStats(stats: DataStats) -> impl IntoView {
         localized_overview_labels(stats.planet_size_categories, locale);
     let orbital_period_buckets =
         localized_overview_labels(stats.orbital_period_buckets, locale);
-    let stellar_classes = stellar_class_labels(stats.stellar_classes, locale);
+    let stellar_classes = stellar_class_labels(
+        top_stellar_classes(stats.stellar_classes, 5),
+        locale,
+    );
     let discovery_methods =
         localized_overview_labels(stats.discovery_methods, locale);
     let planet_temperature_bands =
@@ -448,7 +596,7 @@ fn DetailedStats(stats: DataStats) -> impl IntoView {
         localized_overview_labels(stats.detection_sources, locale);
     view! {
         <div class="space-y-6">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
                 <StatSection
                     title=t_string!(i18n, home.planet_classifications)
                     subtitle=t_string!(i18n, home.planet_classifications_subtitle)
@@ -462,7 +610,7 @@ fn DetailedStats(stats: DataStats) -> impl IntoView {
                     items=orbital_period_buckets
                 />
             </div>
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
                 <StatSection
                     title=t_string!(i18n, home.planet_mass_distribution)
                     subtitle=t_string!(i18n, home.planet_mass_distribution_subtitle)
@@ -476,7 +624,7 @@ fn DetailedStats(stats: DataStats) -> impl IntoView {
                     items=stellar_classes
                 />
             </div>
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
                 <StatSection
                     title=t_string!(i18n, home.discovery_methods)
                     subtitle=t_string!(i18n, home.discovery_methods_subtitle)
@@ -490,7 +638,7 @@ fn DetailedStats(stats: DataStats) -> impl IntoView {
                     items=stats.discovery_years
                 />
             </div>
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
                 <StatSection
                     title=t_string!(i18n, home.temperature_bands)
                     subtitle=t_string!(i18n, home.temperature_bands_subtitle)
@@ -614,6 +762,23 @@ fn localized_overview_labels(
             (localized.map(str::to_string).unwrap_or(label), count)
         })
         .collect()
+}
+
+fn top_stellar_classes(
+    classes: Vec<(String, usize)>,
+    limit: usize,
+) -> Vec<(String, usize)> {
+    let mut ranked: Vec<(usize, (String, usize))> = classes
+        .into_iter()
+        .enumerate()
+        .filter(|(_, (_, count))| *count > 0)
+        .collect();
+    ranked.sort_by(|(a_idx, (_, a_count)), (b_idx, (_, b_count))| {
+        b_count.cmp(a_count).then_with(|| a_idx.cmp(b_idx))
+    });
+    ranked.truncate(limit);
+    ranked.sort_by_key(|(idx, _)| *idx);
+    ranked.into_iter().map(|(_, item)| item).collect()
 }
 
 fn stellar_class_labels(
@@ -742,6 +907,7 @@ fn StatSection(
 mod tests {
     use super::{
         data_stream_text, localized_overview_labels, stellar_class_labels,
+        top_stellar_classes,
     };
     use crate::i18n::Locale;
     use crate::server::functions::DataStats;
@@ -763,6 +929,7 @@ mod tests {
             orbital_period_buckets: vec![],
             data_updated: None,
             recent_planets: vec![],
+            worlds: vec![],
         };
 
         assert_eq!(data_stream_text(&stats), "radial_velocity=3  1995=1  g=2");
@@ -800,6 +967,30 @@ mod tests {
         assert_eq!(
             stellar_class_labels(vec![("W".to_string(), 1)], Locale::en),
             vec![("W".to_string(), 1)]
+        );
+    }
+
+    #[test]
+    fn top_stellar_classes_keeps_five_largest_in_original_order() {
+        let classes = vec![
+            ("O".to_string(), 0),
+            ("B".to_string(), 1),
+            ("A".to_string(), 4),
+            ("F".to_string(), 5),
+            ("G".to_string(), 6),
+            ("K".to_string(), 7),
+            ("M".to_string(), 8),
+        ];
+
+        assert_eq!(
+            top_stellar_classes(classes, 5),
+            vec![
+                ("A".to_string(), 4),
+                ("F".to_string(), 5),
+                ("G".to_string(), 6),
+                ("K".to_string(), 7),
+                ("M".to_string(), 8),
+            ]
         );
     }
 

@@ -9,6 +9,7 @@ pub struct TableQueryState {
     pub sort_order: String,
     pub columns: Vec<String>,
     pub filter: String,
+    pub exact: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -30,22 +31,35 @@ impl TableQueryState {
         columns: Vec<String>,
         filter: String,
     ) -> Self {
+        Self::new_with_exact(page, sort_col, sort_order, columns, filter, false)
+    }
+
+    pub fn new_with_exact(
+        page: usize,
+        sort_col: Option<String>,
+        sort_order: String,
+        columns: Vec<String>,
+        filter: String,
+        exact: bool,
+    ) -> Self {
         Self {
             page,
             sort_col,
             sort_order,
             columns,
             filter,
+            exact,
         }
     }
 
     pub fn with_page(&self, page: usize) -> Self {
-        Self::new(
+        Self::new_with_exact(
             page,
             self.sort_col.clone(),
             self.sort_order.clone(),
             self.columns.clone(),
             self.filter.clone(),
+            self.exact,
         )
     }
 
@@ -61,12 +75,13 @@ impl TableQueryState {
             _ => (Some(column), "asc".to_string()),
         };
 
-        Self::new(
+        Self::new_with_exact(
             1,
             sort_col,
             sort_order,
             self.columns.clone(),
             self.filter.clone(),
+            self.exact,
         )
     }
 
@@ -77,22 +92,35 @@ impl TableQueryState {
             .filter(|sort_col| columns.contains(*sort_col))
             .cloned();
 
-        Self::new(
+        Self::new_with_exact(
             1,
             sort_col,
             self.sort_order.clone(),
             columns,
             self.filter.clone(),
+            self.exact,
         )
     }
 
     pub fn with_filter(&self, filter: String) -> Self {
-        Self::new(
+        Self::new_with_exact(
             1,
             self.sort_col.clone(),
             self.sort_order.clone(),
             self.columns.clone(),
             filter,
+            self.exact,
+        )
+    }
+
+    pub fn with_exact(&self, exact: bool) -> Self {
+        Self::new_with_exact(
+            1,
+            self.sort_col.clone(),
+            self.sort_order.clone(),
+            self.columns.clone(),
+            self.filter.clone(),
+            exact,
         )
     }
 
@@ -124,6 +152,7 @@ pub fn initialize_table_query(
     order_param: Option<&str>,
     columns_param: Option<&str>,
     filter_param: Option<&str>,
+    exact_param: Option<&str>,
     default_columns: &[&str],
 ) -> Result<TableQueryInitialization, TableQueryError> {
     let page = match page_param {
@@ -137,6 +166,12 @@ pub fn initialize_table_query(
     let sort_col = sort_param.map(str::to_string);
     let sort_order = order_param.unwrap_or("asc").to_string();
     let filter = filter_param.unwrap_or_default().to_string();
+    let exact = matches!(
+        exact_param
+            .map(|value| value.trim().to_ascii_lowercase())
+            .as_deref(),
+        Some("1") | Some("true")
+    );
     let columns = columns_param.map(parse_table_columns).unwrap_or_else(|| {
         default_columns
             .iter()
@@ -145,19 +180,22 @@ pub fn initialize_table_query(
     });
 
     let canonical_query = if page == 1 && page_param.is_some() {
-        Some(TableQueryState::new(
+        Some(TableQueryState::new_with_exact(
             page,
             sort_col.clone(),
             sort_order.clone(),
             columns_param.map(parse_table_columns).unwrap_or_default(),
             filter.clone(),
+            exact,
         ))
     } else {
         None
     };
 
     Ok(TableQueryInitialization {
-        state: TableQueryState::new(page, sort_col, sort_order, columns, filter),
+        state: TableQueryState::new_with_exact(
+            page, sort_col, sort_order, columns, filter, exact,
+        ),
         canonical_query,
     })
 }
@@ -394,6 +432,7 @@ mod tests {
             None,
             None,
             None,
+            None,
             &["hostname", "sy_dist"],
         )
         .unwrap();
@@ -412,21 +451,28 @@ mod tests {
             Some("desc"),
             Some("pl_name,pl_rade,pl_radeerr1"),
             Some("kepler"),
+            Some("1"),
             &["pl_name"],
         )
         .unwrap();
 
         assert_eq!(initial.state.page, 1);
         assert_eq!(initial.state.columns, ["pl_name", "pl_rade"]);
+        assert!(initial.state.exact);
         assert_eq!(
             initial.canonical_query,
-            Some(TableQueryState::new(
+            Some(TableQueryState::new_with_exact(
                 1,
                 Some("pl_rade".to_string()),
                 "desc".to_string(),
                 vec!["pl_name".to_string(), "pl_rade".to_string()],
                 "kepler".to_string(),
+                true,
             ))
+        );
+        assert_eq!(
+            build_table_url("/exoplanets", &initial.state),
+            "/exoplanets?sort=pl_rade&order=desc&columns=pl_name,pl_rade&filter=kepler&exact=1"
         );
     }
 
@@ -438,10 +484,12 @@ mod tests {
             None,
             None,
             None,
+            None,
             &["pl_name"],
         );
         let zero = initialize_table_query(
             Some("0"),
+            None,
             None,
             None,
             None,

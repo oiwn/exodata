@@ -1,5 +1,50 @@
 # Changelog
 
+## 2026-12-16 — Homepage and table polish after v0.5 review
+
+- Homepage polish (one small pictogram per card, equal-height cards, gradient spectral circles, horizontal world cards) and tables without inner scroll or sticky header, with pagination on the toolbar row.
+- Task `lhge`
+
+## 2026-12-16 — Move inline Tailwind into semantic component CSS
+
+- Moved the remaining long inline Tailwind class strings into per-component semantic CSS with no visual change.
+- Task `yqrf`; source: #129
+
+## 2026-12-16 — Detail pages: nested hints, distinct values, row selection
+
+- Detail-page values open hint cards with every source row, the selected row and its reason, distinct values, nested term definitions and mass qualifiers.
+- Task `mtxz`; source: #61, #99
+
+## 2026-12-16 — Better catalog tables and exact-name search
+
+- Catalog tables gained sticky header and name column, numeric alignment, header hints, exact-name search, reference links, column presets, CSV/JSON export and a copy-link button.
+- Task `hemp`; source: #58, #45
+
+## 2026-12-16 — Science content: homepage learn blocks and pages for discovery methods and spectral types
+
+- Homepage science blocks with pictograms and new `/learn` pages for discovery methods, spectral types, interesting worlds and a glossary, with live catalog counts.
+- Task `rmb7`
+
+## 2026-12-16 — Design update: tokens, homepage hero and text, motion, page progress bar
+
+- Design tokens and IBM Plex fonts, homepage project text with a recent-planets tape, and a route progress bar.
+- Task `6nu2`; source: specs/tracks/ui-improvements.md, #108
+
+## 2026-12-16 — Computed planet and host highlights, noindex for untranslated detail pages
+
+- Planet and host pages show computed catalog highlights, untranslated locale detail pages are `noindex`, and host pages have a single `<h1>`.
+- Task `itiy`; source: specs/seo-indexing-drop.md, #161, #107
+
+## 2026-12-16 — Remove Ansible and OpenTofu deployment
+
+- Removed the retired DigitalOcean toolchain (Ansible, OpenTofu, Docker) and rewrote `DEPLOY.md` for the NixOS workflow.
+- Task `b3qo`
+
+## 2026-12-16 — SEO quick fixes: data-based sitemap lastmod and 301 for over-encoded detail URLs
+
+- Sitemap `lastmod` now comes from record update dates instead of the deploy date, and over-encoded detail URLs return a 301 to their canonical form.
+- Task `pz6p`; source: specs/seo-indexing-drop.md
+
 ## 2026-12-16 — AI-fancy backdrop and hero effects
 
 - Added a global layered backdrop (grid, voronoi, grain, scroll parallax) and an animated homepage hero (orbit figure, glitch/glow title, typewriter, catalog data stream, section reveal), all CSS-only and disabled under reduced motion.

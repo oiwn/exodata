@@ -165,6 +165,76 @@ mod tests {
     }
 
     #[test]
+    fn toi_561_b_values_come_from_the_later_default_row() {
+        let records = vec![
+            json!({
+                "default_flag": 0,
+                "hostname": "TOI-561",
+                "discoverymethod": "Transit",
+                "disc_year": 2020,
+                "pl_orbper": 0.446578,
+                "pl_rade": 1.423,
+                "pl_bmasse": 1.59,
+                "pl_bmassprov": "Mass",
+                "pl_eqt": null,
+                "pl_dens": null,
+                "pl_orbsmax": 0.01055,
+                "pl_refname": "Lacedelli et al. 2021"
+            }),
+            json!({
+                "default_flag": 1,
+                "hostname": "TOI-561",
+                "discoverymethod": "Transit",
+                "disc_year": 2020,
+                "pl_orbper": 0.4465697,
+                "pl_rade": 1.397,
+                "pl_bmasse": 2.02,
+                "pl_bmassprov": "Mass",
+                "pl_eqt": 2319.0,
+                "pl_dens": 4.1,
+                "pl_orbsmax": 0.01064,
+                "pl_refname": "Piotto et al. 2024"
+            }),
+            json!({
+                "default_flag": 0,
+                "hostname": "TOI-561",
+                "discoverymethod": "Transit",
+                "disc_year": 2020,
+                "pl_orbper": 0.4465713,
+                "pl_rade": 1.48867,
+                "pl_bmasse": null,
+                "pl_eqt": 2262.0,
+                "pl_dens": null,
+                "pl_orbsmax": null,
+                "pl_refname": "ExoFOP"
+            }),
+        ];
+        let index =
+            exo_core::selection::exoplanet_record_index(&records).unwrap();
+        assert_eq!(index, 1);
+        assert_eq!(records[index]["pl_refname"], "Piotto et al. 2024");
+
+        let canonical = build_canonical_exoplanet(&records, &HashMap::new());
+        let radius = canonical.radius.as_ref().unwrap();
+        assert_eq!(radius.value, 1.397);
+        assert_eq!(radius.measurement_count, 3);
+        assert_eq!(radius.min, 1.397);
+        assert_eq!(radius.max, 1.48867);
+        assert!(radius.disputed);
+        let mass = canonical.mass.as_ref().unwrap();
+        assert_eq!(mass.value, 2.02);
+        assert_eq!(mass.min, 1.59);
+        assert_eq!(mass.max, 2.02);
+        assert_eq!(canonical.orbital_period.as_ref().unwrap().value, 0.4465697);
+        assert_eq!(
+            canonical.equilibrium_temperature.as_ref().unwrap().value,
+            2319.0
+        );
+        assert_eq!(canonical.density.as_ref().unwrap().value, 4.1);
+        assert_eq!(canonical.semi_major_axis.as_ref().unwrap().value, 0.01064);
+    }
+
+    #[test]
     fn leaves_default_gaps_missing_and_uses_only_same_row_mass_fallback() {
         let rows = vec![
             json!({"default_flag": 0, "pl_rade": 3.0, "pl_bmasse": 40.0, "pl_eqt": 500}),

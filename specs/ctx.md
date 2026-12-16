@@ -1,6 +1,6 @@
 # Current Task Context
 
-**v0.5 batch (workers):** `pz6p` and `b3qo` in approval. `itiy` in progress: worker-2 in worktree `../exodata-wt-itiy` (baseline staged there; merge its unstaged diff with `git apply --3way`). `6nu2` (ready) runs on worker-1 in this checkout. GA ID added to `infrastructure/nix/modules/exodata.nix`. Draft `pwot` awaits approval.
+**v0.5:** `pz6p`, `b3qo`, `itiy`, `6nu2` done (uncommitted). **v0.5 batch:** `rmb7`, `hemp`, `mtxz`, `yqrf` done (uncommitted). `lhge` (homepage and table polish) in approval, awaiting the operator's browser check. The agent may not run Playwright e2e here; the operator runs it. `htrx` is still a draft. Then `px65` (guided v0.5 deploy, code first, `DEPLOY.md` check; depends on both), which also covers 0017 step 8's DEPLOY.md part. Draft `pwot` awaits approval. Worktree `../exodata-wt-itiy` is merged and can be removed.
 
 Current focus: [0017-hostinger-nixos-deployment](tasks/0017-hostinger-nixos-deployment.md) (draft), steps 7–8. Decisions recorded in its steps 2–7.
 

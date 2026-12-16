@@ -12,17 +12,17 @@ pub fn LoadingOverlay(
     view! {
         <Show when=move || loading.get()>
             // Overlay covers the table area with subtle dimming
-            <div class="absolute inset-0 bg-slate-900/40 z-10 rounded-lg"></div>
+            <div class="loading-overlay__backdrop"></div>
             // Spinner is fixed to viewport center so it's always visible
-            <div class="fixed inset-0 z-20 flex flex-col justify-center items-center pointer-events-none">
-                <div class="bg-slate-800/90 rounded-xl px-6 py-4 flex flex-col items-center shadow-xl border border-slate-700">
+            <div class="loading-overlay">
+                <div class="loading-overlay__card">
                     <div class="relative">
-                        <div class="animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 border-purple-500"></div>
-                        <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-2xl">
+                        <div class="loading-overlay__spinner"></div>
+                        <div class="loading-overlay__planet">
                             "🪐"
                         </div>
                     </div>
-                    <span class="mt-3 text-sm text-gray-300">{t!(i18n, table_controls.loading)}</span>
+                    <span class="loading-overlay__label">{t!(i18n, table_controls.loading)}</span>
                 </div>
             </div>
         </Show>

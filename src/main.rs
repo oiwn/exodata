@@ -24,10 +24,11 @@ async fn start_server() {
     use exodata_web::server::data::{
         insights as server_insights, tables as server_tables,
     };
-    use exodata_web::server::functions::DataStats;
+    use exodata_web::server::functions::{DataStats, compute_world_highlights};
     use exodata_web::server::{self, ApiState};
     use leptos::prelude::{get_configuration, provide_context};
     use leptos_axum::{LeptosRoutes, generate_route_list};
+    use std::collections::HashMap;
     use std::path::Path;
     use std::sync::Arc;
     use std::time::Instant;
@@ -96,7 +97,14 @@ async fn start_server() {
     let planet_size_categories =
         aggregation::get_planet_size_categories(&exoplanets_df);
     let planet_mass_bands = aggregation::get_planet_mass_bands(&exoplanets_df);
-    let stellar_classes = aggregation::get_stellar_classes(&stellarhosts_df, 5);
+    let mut class_counts: HashMap<String, usize> =
+        aggregation::get_stellar_classes(&stellarhosts_df, usize::MAX)
+            .into_iter()
+            .collect();
+    let stellar_classes = ["O", "B", "A", "F", "G", "K", "M"]
+        .into_iter()
+        .map(|class| (class.to_string(), class_counts.remove(class).unwrap_or(0)))
+        .collect();
     let planet_temperature_bands =
         aggregation::get_planet_temperature_bands(&exoplanets_df);
     let detection_sources = aggregation::get_detection_sources(&exoplanets_df, 7);
@@ -105,6 +113,7 @@ async fn start_server() {
     let orbital_period_buckets =
         aggregation::get_orbital_period_buckets(&exoplanets_df);
     let (data_updated, recent_planets) = catalog_update_activity(&exoplanets_df);
+    let worlds = compute_world_highlights(&exoplanets_df, &stellarhosts_df);
     let overview_stats = Arc::new(DataStats {
         stellarhosts_total,
         exoplanets_total,
@@ -120,6 +129,7 @@ async fn start_server() {
         orbital_period_buckets,
         data_updated,
         recent_planets,
+        worlds,
     });
 
     let highlights = Arc::new(

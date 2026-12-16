@@ -161,7 +161,7 @@ fn InsightDataCell(column: String, value: Value, row: Value) -> impl IntoView {
     if let Some(href) = href_for_column(&column, &value, &row) {
         view! {
             <td class="insight-data-panel__cell">
-                <A href=href attr:class="text-cyan-300 hover:text-cyan-200 hover:underline transition-colors">
+                <A href=href attr:class="insight-data-panel__link">
                     {format_cell(&column, &value)}
                 </A>
             </td>

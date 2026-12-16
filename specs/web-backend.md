@@ -36,7 +36,7 @@ REST returns `{ data, columns, total, total_all, page, limit }`. Leptos `TableDa
 
 ## Caches and Overview Statistics
 
-[cache.rs](../src/server/cache.rs) uses Moka caches for tables, stellar-host details, and insights. Table keys include dataset, page, limit, sorting, selected columns, and filter. Missing cached table queries run Polars work in `spawn_blocking`; this is not a claim that all server data work is offloaded.
+[cache.rs](../src/server/cache.rs) uses Moka caches for tables, stellar-host details, and insights. Table keys include dataset, page, limit, sorting, selected columns, filter, and the exact-match flag, so exact and substring results never share an entry. The website server functions pass `exact`; the REST endpoints keep substring matching. Missing cached table queries run Polars work in `spawn_blocking`; this is not a claim that all server data work is offloaded.
 
 Startup capacities are set in `main.rs`. Host-detail entries are keyed by hostname; insight entries by slug. Dataset files are loaded once, so replacing runtime data requires restart. `get_stats` returns precomputed `DataStats`; it does not recompute homepage aggregations per request.
 

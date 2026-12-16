@@ -769,6 +769,23 @@ fn build_static_urls(site_url: &str) -> Vec<String> {
             .iter()
             .map(|def| format!("{site_url}/insights/{}", def.meta.slug)),
     );
+    urls.push(format!("{site_url}/learn"));
+    urls.push(format!("{site_url}/learn/methods"));
+    urls.extend(crate::components::learn::methods::PAGES.iter().map(|page| {
+        format!(
+            "{site_url}{}",
+            crate::components::learn::method_path(page.slug)
+        )
+    }));
+    urls.push(format!("{site_url}/learn/stars"));
+    urls.extend(crate::components::learn::stars::PAGES.iter().map(|page| {
+        format!(
+            "{site_url}{}",
+            crate::components::learn::star_path(page.slug)
+        )
+    }));
+    urls.push(format!("{site_url}/learn/glossary"));
+    urls.push(format!("{site_url}/learn/worlds"));
     urls
 }
 

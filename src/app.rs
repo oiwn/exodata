@@ -6,6 +6,10 @@ use crate::components::{
     footer::VersionFooter,
     google_analytics::GoogleAnalytics,
     insights::{InsightDetailLazy, InsightsLazy},
+    learn::{
+        LearnGlossaryLazy, LearnMethodLazy, LearnMethodsLazy, LearnOverviewLazy,
+        LearnStarLazy, LearnStarsLazy, LearnWorldsLazy,
+    },
     navbar::Navbar,
     overview::OverviewLazy,
     stellarhost_detail::StellarHostDetailLazy,
@@ -109,6 +113,13 @@ pub fn App() -> impl IntoView {
                 <Route path=path!("/insights/:slug") view={Lazy::<InsightDetailLazy>::new()} ssr=SsrMode::Async/>
                 <Route path=StaticSegment("docs") view={Lazy::<DocsLazy>::new()} ssr=SsrMode::Async/>
                 <Route path=path!("/docs/:slug") view={Lazy::<DocsLazy>::new()} ssr=SsrMode::Async/>
+                <Route path=StaticSegment("learn") view={Lazy::<LearnOverviewLazy>::new()} ssr=SsrMode::Async/>
+                <Route path=path!("/learn/methods") view={Lazy::<LearnMethodsLazy>::new()} ssr=SsrMode::Async/>
+                <Route path=path!("/learn/methods/:slug") view={Lazy::<LearnMethodLazy>::new()} ssr=SsrMode::Async/>
+                <Route path=path!("/learn/stars") view={Lazy::<LearnStarsLazy>::new()} ssr=SsrMode::Async/>
+                <Route path=path!("/learn/stars/:slug") view={Lazy::<LearnStarLazy>::new()} ssr=SsrMode::Async/>
+                <Route path=path!("/learn/glossary") view={Lazy::<LearnGlossaryLazy>::new()} ssr=SsrMode::Async/>
+                <Route path=path!("/learn/worlds") view={Lazy::<LearnWorldsLazy>::new()} ssr=SsrMode::Async/>
                 <Route path=StaticSegment("about") view={Lazy::<AboutLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=StaticSegment("zh-CN") view={Lazy::<OverviewLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/zh-CN/stellarhosts") view={Lazy::<StellarHostsTableLazy>::new()} ssr=SsrMode::Async/>
@@ -119,6 +130,13 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/zh-CN/insights/:slug") view={Lazy::<InsightDetailLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/zh-CN/docs") view={Lazy::<DocsLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/zh-CN/docs/:slug") view={Lazy::<DocsLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/zh-CN/learn") view={Lazy::<LearnOverviewLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/zh-CN/learn/methods") view={Lazy::<LearnMethodsLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/zh-CN/learn/methods/:slug") view={Lazy::<LearnMethodLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/zh-CN/learn/stars") view={Lazy::<LearnStarsLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/zh-CN/learn/stars/:slug") view={Lazy::<LearnStarLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/zh-CN/learn/glossary") view={Lazy::<LearnGlossaryLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/zh-CN/learn/worlds") view={Lazy::<LearnWorldsLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/zh-CN/about") view={Lazy::<AboutLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=StaticSegment("ja") view={Lazy::<OverviewLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/ja/stellarhosts") view={Lazy::<StellarHostsTableLazy>::new()} ssr=SsrMode::Async/>
@@ -129,6 +147,13 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/ja/insights/:slug") view={Lazy::<InsightDetailLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/ja/docs") view={Lazy::<DocsLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/ja/docs/:slug") view={Lazy::<DocsLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/ja/learn") view={Lazy::<LearnOverviewLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/ja/learn/methods") view={Lazy::<LearnMethodsLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/ja/learn/methods/:slug") view={Lazy::<LearnMethodLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/ja/learn/stars") view={Lazy::<LearnStarsLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/ja/learn/stars/:slug") view={Lazy::<LearnStarLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/ja/learn/glossary") view={Lazy::<LearnGlossaryLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/ja/learn/worlds") view={Lazy::<LearnWorldsLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/ja/about") view={Lazy::<AboutLazy>::new()} ssr=SsrMode::Async/>
                     </Routes>
                 </main>

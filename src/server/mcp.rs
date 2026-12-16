@@ -467,6 +467,7 @@ mod tests {
                 orbital_period_buckets: Vec::new(),
                 data_updated: None,
                 recent_planets: Vec::new(),
+                worlds: Vec::new(),
             }),
             highlights,
             table_cache: build_table_cache(64),

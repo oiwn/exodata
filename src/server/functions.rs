@@ -10,6 +10,8 @@ use std::collections::HashMap;
 
 #[cfg(feature = "ssr")]
 use crate::server::handlers::ApiState;
+#[cfg(feature = "ssr")]
+use polars::prelude::{AnyValue, Column, DataFrame};
 
 pub mod details;
 pub mod insights;
@@ -21,6 +23,36 @@ pub use details::{
 };
 pub use insights::get_insight;
 pub use tables::{get_exoplanets_page, get_stellarhosts_page};
+
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum WorldRule {
+    PulsarTiming,
+    MostPlanets,
+    Circumbinary,
+    Nearest,
+    Hottest,
+    Largest,
+}
+
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum WorldTarget {
+    Exoplanet,
+    StellarHost,
+}
+
+#[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
+pub struct WorldHighlight {
+    pub rule: WorldRule,
+    pub name: String,
+    pub value: String,
+    pub target: WorldTarget,
+}
 
 /// Statistics data structure for the overview page.
 #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]
@@ -39,6 +71,7 @@ pub struct DataStats {
     pub orbital_period_buckets: Vec<(String, usize)>,
     pub data_updated: Option<String>,
     pub recent_planets: Vec<(String, String)>,
+    pub worlds: Vec<WorldHighlight>,
 }
 
 /// Server function to fetch precomputed overview statistics.
@@ -46,6 +79,290 @@ pub struct DataStats {
 pub async fn get_stats() -> Result<DataStats, ServerFnError> {
     let state = expect_context::<ApiState>();
     Ok(state.overview_stats.as_ref().clone())
+}
+
+/// Pick the "interesting worlds" highlights once at startup from the loaded tables.
+#[cfg(feature = "ssr")]
+pub fn compute_world_highlights(
+    exoplanets_df: &DataFrame,
+    stellarhosts_df: &DataFrame,
+) -> Vec<WorldHighlight> {
+    let mut worlds = Vec::new();
+
+    if let (Ok(names), Ok(methods)) = (
+        exoplanets_df.column("pl_name"),
+        exoplanets_df.column("discoverymethod"),
+    ) {
+        let years = exoplanets_df.column("disc_year").ok();
+        let mut best: Option<(f64, String)> = None;
+        for idx in 0..names.len().min(methods.len()) {
+            let Some(name) = clean_string_at(names, idx) else {
+                continue;
+            };
+            let Some(method) = clean_string_at(methods, idx) else {
+                continue;
+            };
+            if !method.eq_ignore_ascii_case("Pulsar Timing") {
+                continue;
+            }
+            let year = years
+                .and_then(|column| number_at(column, idx))
+                .unwrap_or(f64::MAX);
+            if is_better_min(year, &name, &best) {
+                best = Some((year, name));
+            }
+        }
+        if let Some((_, name)) = best {
+            worlds.push(WorldHighlight {
+                rule: WorldRule::PulsarTiming,
+                name,
+                value: "Pulsar Timing".to_string(),
+                target: WorldTarget::Exoplanet,
+            });
+        }
+    }
+
+    if let (Ok(names), Ok(counts)) = (
+        stellarhosts_df.column("hostname"),
+        stellarhosts_df.column("sy_pnum"),
+    ) {
+        let mut best: Option<(f64, String)> = None;
+        for idx in 0..names.len().min(counts.len()) {
+            let Some(name) = clean_string_at(names, idx) else {
+                continue;
+            };
+            let Some(count) = number_at(counts, idx) else {
+                continue;
+            };
+            if count <= 0.0 {
+                continue;
+            }
+            if is_better_max(count, &name, &best) {
+                best = Some((count, name));
+            }
+        }
+        if let Some((count, name)) = best {
+            worlds.push(WorldHighlight {
+                rule: WorldRule::MostPlanets,
+                name,
+                value: planets_value(count.round() as i64),
+                target: WorldTarget::StellarHost,
+            });
+        }
+    }
+
+    // Circumbinary means the planets orbit both stars (archive `cb_flag = 1`),
+    // not merely a multi-star system (`sy_snum > 1`).
+    if let (Ok(names), Ok(star_counts), Ok(planet_counts), Ok(cb_flags)) = (
+        stellarhosts_df.column("hostname"),
+        stellarhosts_df.column("sy_snum"),
+        stellarhosts_df.column("sy_pnum"),
+        stellarhosts_df.column("cb_flag"),
+    ) {
+        let mut best: Option<(f64, f64, String)> = None;
+        for idx in 0..names
+            .len()
+            .min(star_counts.len())
+            .min(planet_counts.len())
+            .min(cb_flags.len())
+        {
+            if number_at(cb_flags, idx) != Some(1.0) {
+                continue;
+            }
+            let Some(name) = clean_string_at(names, idx) else {
+                continue;
+            };
+            let Some(stars) = number_at(star_counts, idx) else {
+                continue;
+            };
+            if stars <= 1.0 {
+                continue;
+            }
+            let Some(planets) = number_at(planet_counts, idx) else {
+                continue;
+            };
+            if planets < 1.0 {
+                continue;
+            }
+            let replace = match &best {
+                None => true,
+                Some((best_planets, _, best_name)) => {
+                    planets > *best_planets
+                        || (planets == *best_planets && name < *best_name)
+                }
+            };
+            if replace {
+                best = Some((planets, stars, name));
+            }
+        }
+        if let Some((planets, stars, name)) = best {
+            worlds.push(WorldHighlight {
+                rule: WorldRule::Circumbinary,
+                name,
+                value: format!(
+                    "{} · {}",
+                    stars_value(stars.round() as i64),
+                    planets_value(planets.round() as i64)
+                ),
+                target: WorldTarget::StellarHost,
+            });
+        }
+    }
+
+    if let (Ok(names), Ok(distances)) = (
+        stellarhosts_df.column("hostname"),
+        stellarhosts_df.column("sy_dist"),
+    ) {
+        let mut best: Option<(f64, String)> = None;
+        for idx in 0..names.len().min(distances.len()) {
+            let Some(name) = clean_string_at(names, idx) else {
+                continue;
+            };
+            let Some(distance) = number_at(distances, idx) else {
+                continue;
+            };
+            if distance <= 0.0 {
+                continue;
+            }
+            if is_better_min(distance, &name, &best) {
+                best = Some((distance, name));
+            }
+        }
+        if let Some((distance, name)) = best {
+            worlds.push(WorldHighlight {
+                rule: WorldRule::Nearest,
+                name,
+                value: format!("{distance:.1} pc"),
+                target: WorldTarget::StellarHost,
+            });
+        }
+    }
+
+    if let (Ok(names), Ok(temperatures)) = (
+        exoplanets_df.column("pl_name"),
+        exoplanets_df.column("pl_eqt"),
+    ) {
+        let mut best: Option<(f64, String)> = None;
+        for idx in 0..names.len().min(temperatures.len()) {
+            let Some(name) = clean_string_at(names, idx) else {
+                continue;
+            };
+            let Some(temperature) = number_at(temperatures, idx) else {
+                continue;
+            };
+            if is_better_max(temperature, &name, &best) {
+                best = Some((temperature, name));
+            }
+        }
+        if let Some((temperature, name)) = best {
+            worlds.push(WorldHighlight {
+                rule: WorldRule::Hottest,
+                name,
+                value: format!("{temperature:.0} K"),
+                target: WorldTarget::Exoplanet,
+            });
+        }
+    }
+
+    if let (Ok(names), Ok(radii)) = (
+        exoplanets_df.column("pl_name"),
+        exoplanets_df.column("pl_rade"),
+    ) {
+        let mut best: Option<(f64, String)> = None;
+        for idx in 0..names.len().min(radii.len()) {
+            let Some(name) = clean_string_at(names, idx) else {
+                continue;
+            };
+            let Some(radius) = number_at(radii, idx) else {
+                continue;
+            };
+            if radius <= 0.0 {
+                continue;
+            }
+            if is_better_max(radius, &name, &best) {
+                best = Some((radius, name));
+            }
+        }
+        if let Some((radius, name)) = best {
+            worlds.push(WorldHighlight {
+                rule: WorldRule::Largest,
+                name,
+                value: format!("{radius:.2} R⊕"),
+                target: WorldTarget::Exoplanet,
+            });
+        }
+    }
+
+    worlds
+}
+
+#[cfg(feature = "ssr")]
+fn clean_string_at(column: &Column, idx: usize) -> Option<String> {
+    let value = match column.get(idx).ok()? {
+        AnyValue::String(value) => value.to_string(),
+        AnyValue::StringOwned(value) => value.as_str().to_string(),
+        _ => return None,
+    };
+    let trimmed = value.trim();
+    (!trimmed.is_empty()).then(|| trimmed.to_string())
+}
+
+#[cfg(feature = "ssr")]
+fn number_at(column: &Column, idx: usize) -> Option<f64> {
+    let value = match column.get(idx).ok()? {
+        AnyValue::Float64(value) => value,
+        AnyValue::Float32(value) => value as f64,
+        AnyValue::Int64(value) => value as f64,
+        AnyValue::Int32(value) => value as f64,
+        AnyValue::Int16(value) => value as f64,
+        AnyValue::Int8(value) => value as f64,
+        AnyValue::UInt64(value) => value as f64,
+        AnyValue::UInt32(value) => value as f64,
+        AnyValue::UInt16(value) => value as f64,
+        AnyValue::UInt8(value) => value as f64,
+        _ => return None,
+    };
+    value.is_finite().then_some(value)
+}
+
+#[cfg(feature = "ssr")]
+fn is_better_max(value: f64, name: &str, best: &Option<(f64, String)>) -> bool {
+    match best {
+        None => true,
+        Some((best_value, best_name)) => {
+            value > *best_value
+                || (value == *best_value && name < best_name.as_str())
+        }
+    }
+}
+
+#[cfg(feature = "ssr")]
+fn is_better_min(value: f64, name: &str, best: &Option<(f64, String)>) -> bool {
+    match best {
+        None => true,
+        Some((best_value, best_name)) => {
+            value < *best_value
+                || (value == *best_value && name < best_name.as_str())
+        }
+    }
+}
+
+#[cfg(feature = "ssr")]
+fn planets_value(count: i64) -> String {
+    if count == 1 {
+        "1 planet".to_string()
+    } else {
+        format!("{count} planets")
+    }
+}
+
+#[cfg(feature = "ssr")]
+fn stars_value(count: i64) -> String {
+    if count == 1 {
+        "1 star".to_string()
+    } else {
+        format!("{count} stars")
+    }
 }
 
 /// Table data structure for paginated table-like responses.
@@ -255,6 +572,17 @@ pub struct HostStarSummary {
     pub luminosity: Option<NumericFieldSummary>,
     pub metallicity: Option<NumericFieldSummary>,
     pub logg: Option<NumericFieldSummary>,
+    /// How the canonical source row was chosen for the adopted host values.
+    #[serde(default)]
+    pub selection: Option<HostRecordSelection>,
+}
+
+/// Minimal selection rationale exposed to detail pages for the adopted row.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+pub struct HostRecordSelection {
+    pub populated_fields: usize,
+    pub total_fields: usize,
+    pub tied_best_rows: usize,
 }
 
 #[derive(Clone, Debug, serde::Deserialize, serde::Serialize)]

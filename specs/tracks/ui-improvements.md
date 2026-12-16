@@ -6,16 +6,10 @@ Make the website look like a **precise science instrument**: dark, data-dense, a
 
 ## State
 
-- **Homepage** (`src/components/overview.rs`):
-  - `bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900` with a 40 px SVG grid at 20% opacity. All of it is inline Tailwind utility stacks, not yet semantic classes.
-  - The `<h1>` has an emoji, a blue → purple → pink gradient, and Tailwind `animate-pulse` on the whole title.
-  - Stats cards, then `HomepageManual`.
-- **Styles:** Tailwind v4 (`style/tailwind.css`, empty `@theme`) plus per-page semantic CSS in `style/components/`.
-  - **Palette in use** (by frequency): surfaces `slate-950/900/800`, borders `slate-700/800/600`, text `slate-100…500` and `gray-300`, accents `sky-200/300/500` and `cyan-200/300`, secondary `purple-300/400/500` and `purple-900`, positive `emerald-300`.
-  - No shared design tokens.
-  - **Fonts:** none defined. `style/main.scss` (`font-family: sans-serif`) is not built (`style-file` is commented out in `Cargo.toml`), so pages use Tailwind's default `ui-sans-serif, system-ui, …` and `ui-monospace, SFMono-Regular, Menlo, …` stacks.
-  - Only one keyframe animation (`hydration-spin`).
-- **Homepage text:** hero and stats only. No section says what the project is, where the data comes from, how it is refreshed, or that it is served over web, REST, MCP, and CLI.
+- **Theme:** `@theme` tokens (palette, `--radius-card`, `--ease-instrument`, IBM Plex fonts) and the layered backdrop are live (`5hsj`, `6nu2`).
+- **Homepage:** hero with orbit figure, stat tiles, recent-planets tape, then six full-width science blocks linking into `/learn` (`rmb7`; see [learn-content.md](../learn-content.md)). The old project-text sections are gone.
+- **Tables:** sticky header and name column, numeric alignment, header hints, exact-name search, reference links, presets, export, copy link (`hemp`).
+- **Semantic CSS:** navbar, footer, loading overlay, error page and column selector moved to `style/components/*.css` (`yqrf`, in progress).
 
 ## Decisions
 

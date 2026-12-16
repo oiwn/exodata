@@ -1,0 +1,125 @@
+/* Error page layout, status panel, decorative planet, and recovery actions. */
+
+.error-page__container {
+  @apply mx-auto flex max-w-7xl flex-col gap-8 px-6 py-10 lg:px-8 lg:py-14;
+}
+
+.error-page__back-link {
+  @apply inline-flex items-center gap-2 text-sm font-medium text-slate-400 transition-colors hover:text-white;
+}
+
+.error-card {
+  @apply relative overflow-hidden rounded-[2rem] border border-white/10 bg-slate-900/70 px-8 py-10 shadow-[0_30px_80px_rgba(2,6,23,0.55)] backdrop-blur-sm lg:px-10 lg:py-12;
+}
+
+.error-card__glow {
+  @apply absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,_rgba(96,165,250,0.18),_transparent_24%),radial-gradient(circle_at_78%_38%,_rgba(250,204,21,0.24),_transparent_18%),radial-gradient(circle_at_70%_70%,_rgba(148,163,184,0.12),_transparent_28%)];
+}
+
+.error-card__blob--amber {
+  @apply absolute right-[-5rem] top-[-4rem] h-72 w-72 rounded-full bg-amber-300/20 blur-3xl;
+}
+
+.error-card__blob--blue {
+  @apply absolute left-[-4rem] bottom-[-5rem] h-64 w-64 rounded-full bg-blue-500/15 blur-3xl;
+}
+
+.error-card__grid {
+  @apply relative grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_24rem] lg:items-center;
+}
+
+.error-eyebrow {
+  @apply inline-flex items-center gap-3 rounded-full border border-slate-700/80 bg-slate-800/70 px-4 py-2 text-xs font-semibold uppercase tracking-[0.35em] text-slate-300;
+}
+
+.error-eyebrow__dot {
+  @apply h-3 w-3 rounded-full bg-slate-100 shadow-[0_0_14px_rgba(255,255,255,0.6)];
+}
+
+.error-card__code {
+  @apply text-sm font-semibold uppercase tracking-[0.4em] text-amber-300/90;
+}
+
+.error-card__title {
+  @apply max-w-3xl text-5xl font-bold tracking-tight text-white md:text-6xl;
+}
+
+.error-card__description {
+  @apply max-w-2xl text-lg leading-8 text-slate-300;
+}
+
+.error-info-grid {
+  @apply grid gap-4 sm:grid-cols-3;
+}
+
+.error-card__actions {
+  @apply flex flex-wrap gap-3 pt-2;
+}
+
+.error-action--primary {
+  @apply inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-slate-950 transition-transform hover:scale-[1.02];
+}
+
+.error-action--secondary {
+  @apply inline-flex items-center gap-2 rounded-full border border-slate-600 bg-slate-800/70 px-5 py-3 text-sm font-semibold text-slate-100 transition-colors hover:border-slate-400 hover:bg-slate-800;
+}
+
+.error-visual {
+  @apply relative flex items-center justify-center;
+}
+
+.error-visual__glow {
+  @apply absolute h-72 w-72 rounded-full bg-amber-200/20 blur-3xl;
+}
+
+.error-visual__stage {
+  @apply relative flex h-80 w-80 items-center justify-center;
+}
+
+.error-planet__core {
+  @apply absolute h-44 w-44 rounded-full bg-[radial-gradient(circle_at_32%_28%,_rgba(255,255,255,0.95),_rgba(255,255,255,0.18)_20%,_rgba(250,204,21,0.92)_42%,_rgba(180,83,9,0.9)_100%)] shadow-[0_0_80px_rgba(250,204,21,0.28)];
+}
+
+.error-planet__ring--outer {
+  @apply absolute h-64 w-64 rounded-full border border-white/10;
+}
+
+.error-planet__ring--tilted {
+  @apply absolute h-64 w-64 rotate-[24deg] rounded-full border border-slate-500/35;
+}
+
+.error-planet__moon--blue {
+  @apply absolute right-14 top-14 h-4 w-4 rounded-full bg-blue-300 shadow-[0_0_18px_rgba(125,211,252,0.9)];
+}
+
+.error-planet__moon--slate {
+  @apply absolute bottom-16 left-12 h-2.5 w-2.5 rounded-full bg-slate-200 shadow-[0_0_12px_rgba(255,255,255,0.8)];
+}
+
+.error-region {
+  @apply absolute bottom-10 rounded-full border border-slate-700/80 bg-slate-950/90 px-5 py-3 text-center shadow-xl;
+}
+
+.error-region__label {
+  @apply text-[0.7rem] font-semibold uppercase tracking-[0.3em] text-slate-400;
+}
+
+.error-region__value {
+  @apply text-sm font-semibold text-white;
+}
+
+.error-info-card {
+  @apply rounded-3xl border border-white/8 bg-slate-800/55 px-5 py-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)];
+}
+
+.error-info-card__label {
+  @apply text-xs font-semibold uppercase tracking-[0.28em] text-slate-400;
+}
+
+.error-info-card__value {
+  @apply mt-2 text-4xl font-semibold leading-none text-white;
+}
+
+.error-info-card__detail {
+  @apply mt-3 text-sm text-slate-400;
+}

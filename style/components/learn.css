@@ -1,0 +1,218 @@
+/* Learn section: science overview, indexes, article pages, and glossary. */
+
+.learn-page {
+  @apply min-h-screen;
+}
+
+.learn-page__container {
+  @apply mx-auto max-w-4xl px-4 py-10 md:px-6 md:py-14;
+}
+
+.learn-page__container--wide {
+  @apply max-w-6xl;
+}
+
+.learn-hero {
+  @apply mb-10 rounded-card border border-border bg-panel/40 p-6 backdrop-blur-sm md:p-8;
+}
+
+.learn-eyebrow {
+  @apply mb-3 font-mono text-xs uppercase tracking-[0.2em] text-accent-cyan/80;
+}
+
+.learn-hero__title {
+  @apply mb-4 text-4xl font-semibold tracking-tight text-white md:text-5xl;
+}
+
+.learn-lead {
+  @apply mb-4 text-base leading-7 text-text-soft md:text-lg md:leading-8;
+}
+
+.learn-lead:last-child {
+  @apply mb-0;
+}
+
+.learn-count {
+  @apply mt-4 font-mono text-sm tabular-nums text-accent-cyan;
+}
+
+.learn-catalog-link {
+  @apply mt-4 inline-flex items-center rounded-lg border border-accent/40 bg-accent/10 px-4 py-2 text-sm font-medium text-accent-soft transition-colors hover:border-accent hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent;
+}
+
+.learn-section {
+  @apply mb-10;
+}
+
+.learn-section__header {
+  @apply mb-4 flex flex-wrap items-baseline justify-between gap-2;
+}
+
+.learn-section__title {
+  @apply text-2xl font-semibold tracking-tight text-white;
+}
+
+.learn-section__link {
+  @apply text-sm font-medium text-accent-soft transition-colors hover:text-white;
+}
+
+.learn-grid {
+  @apply grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3;
+}
+
+.learn-card {
+  @apply flex h-full flex-col gap-3 rounded-card border border-border bg-panel/40 p-5 backdrop-blur-sm transition-colors hover:border-border-strong hover:bg-panel/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent;
+}
+
+.learn-card__title {
+  @apply text-lg font-semibold text-white;
+}
+
+.learn-card__body {
+  @apply flex-1 text-sm leading-6 text-muted;
+}
+
+.learn-card__count {
+  @apply font-mono text-xs tabular-nums text-accent-cyan;
+}
+
+.learn-card__action {
+  @apply text-sm font-medium text-accent-soft;
+}
+
+.learn-callouts {
+  @apply grid grid-cols-1 gap-4 md:grid-cols-2;
+}
+
+.learn-callout {
+  @apply flex flex-col gap-1 rounded-card border border-border bg-surface-raised/60 p-5 transition-colors hover:border-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent;
+}
+
+.learn-callout__title {
+  @apply text-base font-semibold text-accent-soft;
+}
+
+.learn-callout__desc {
+  @apply text-sm leading-6 text-muted;
+}
+
+.learn-back {
+  @apply mt-8;
+}
+
+.learn-back__link {
+  @apply inline-flex items-center text-sm font-medium text-muted transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent;
+}
+
+.learn-article {
+  @apply max-w-4xl;
+}
+
+.learn-article__body {
+  @apply max-w-3xl;
+}
+
+.learn-article__section {
+  @apply mb-8;
+}
+
+.learn-article__section h2 {
+  @apply mb-3 text-2xl font-semibold text-white;
+}
+
+.learn-article__section p {
+  @apply mb-4 text-base leading-7 text-text-soft;
+}
+
+.learn-article__list {
+  @apply list-disc space-y-2 pl-5 text-base leading-7 text-text-soft;
+}
+
+.learn-related {
+  @apply mt-10 rounded-card border border-border bg-surface-raised/50 p-5;
+}
+
+.learn-related__title {
+  @apply mb-3 text-lg font-semibold text-white;
+}
+
+.learn-related__links {
+  @apply flex flex-wrap gap-2;
+}
+
+.learn-related__link {
+  @apply rounded-lg border border-border bg-surface/50 px-3 py-1.5 text-sm text-accent-soft transition-colors hover:border-accent/50 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent;
+}
+
+.learn-glossary {
+  @apply max-w-3xl space-y-6;
+}
+
+.learn-glossary__term {
+  @apply scroll-mt-24 border-l-2 border-border pl-4;
+}
+
+.learn-glossary__name {
+  @apply mb-2 text-xl font-semibold text-white;
+}
+
+.learn-glossary__definition {
+  @apply text-base leading-7 text-text-soft;
+}
+
+/* --- Pictograms --- */
+
+.pictogram {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.worlds-grid {
+  @apply grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3;
+}
+
+.world-card {
+  @apply flex h-full flex-row items-start gap-3 rounded-card border border-border bg-panel/40 p-4 backdrop-blur-sm transition-colors hover:border-border-strong hover:bg-panel/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent;
+}
+
+.world-card__symbol {
+  @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border/80 bg-surface/50 font-mono text-lg leading-none text-accent-cyan;
+}
+
+.world-card__body {
+  @apply flex min-w-0 flex-1 flex-col gap-1;
+}
+
+.world-card__rule {
+  @apply font-mono text-xs uppercase tracking-[0.14em] text-accent-cyan/80;
+}
+
+.world-card__name {
+  @apply text-base font-semibold text-white;
+}
+
+.world-card__sentence {
+  @apply text-sm leading-6 text-muted;
+}
+
+.world-card__value {
+  @apply mt-auto font-mono text-sm tabular-nums text-accent-soft;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pictogram__pulse {
+    animation: pictogram-pulse 3.2s ease-in-out infinite;
+  }
+}
+
+@keyframes pictogram-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}

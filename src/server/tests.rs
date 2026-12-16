@@ -24,7 +24,9 @@ mod tests {
         get_exoplanets_website_data, get_exoplanets_website_data_cached,
         prewarm_default_pages,
     };
-    use crate::server::functions::DataStats;
+    use crate::server::functions::{
+        DataStats, WorldRule, WorldTarget, compute_world_highlights,
+    };
     use crate::server::handlers::{
         ApiState, build_sitemaps, get_exoplanets, get_exoplanets_schema,
         get_stellarhosts, get_stellarhosts_schema, site_routes,
@@ -176,6 +178,8 @@ mod tests {
             exo_core::highlights::HighlightIndex::build(&exoplanets_df).unwrap(),
         );
 
+        let worlds = compute_world_highlights(&exoplanets_df, &stellarhosts_df);
+
         let sitemaps = build_sitemaps(
             "https://example.com",
             &stellarhosts_df,
@@ -199,20 +203,36 @@ mod tests {
             stellarhosts_metadata: Arc::new(HashMap::new()),
             exoplanets_metadata: Arc::new(HashMap::new()),
             overview_stats: Arc::new(DataStats {
-                stellarhosts_total: 0,
-                exoplanets_total: 0,
+                stellarhosts_total: 3,
+                exoplanets_total: 3,
                 avg_stellar_temp: 0.0,
                 avg_stellar_distance: 0.0,
-                discovery_methods: Vec::new(),
+                discovery_methods: vec![
+                    ("Transit".to_string(), 2),
+                    ("Radial Velocity".to_string(), 4),
+                    ("Microlensing".to_string(), 3),
+                    ("Imaging".to_string(), 5),
+                    ("Pulsar Timing".to_string(), 6),
+                    ("Astrometry".to_string(), 7),
+                ],
                 planet_size_categories: Vec::new(),
                 planet_mass_bands: Vec::new(),
-                stellar_classes: Vec::new(),
+                stellar_classes: vec![
+                    ("O".to_string(), 2),
+                    ("B".to_string(), 3),
+                    ("A".to_string(), 4),
+                    ("F".to_string(), 5),
+                    ("G".to_string(), 6),
+                    ("K".to_string(), 7),
+                    ("M".to_string(), 8),
+                ],
                 planet_temperature_bands: Vec::new(),
                 detection_sources: Vec::new(),
                 discovery_years: Vec::new(),
                 orbital_period_buckets: Vec::new(),
                 data_updated: None,
                 recent_planets: Vec::new(),
+                worlds,
             }),
             highlights,
             table_cache: build_table_cache(64),
@@ -765,6 +785,15 @@ mod tests {
         assert!(xml.contains("<loc>https://example.com/stellarhosts</loc>"));
         assert!(xml.contains("<loc>https://example.com/exoplanets</loc>"));
         assert!(xml.contains("<loc>https://example.com/insights</loc>"));
+        assert!(xml.contains("<loc>https://example.com/learn</loc>"));
+        assert!(xml.contains("<loc>https://example.com/learn/methods</loc>"));
+        assert!(
+            xml.contains("<loc>https://example.com/learn/methods/transit</loc>")
+        );
+        assert!(xml.contains("<loc>https://example.com/learn/stars</loc>"));
+        assert!(xml.contains("<loc>https://example.com/learn/stars/k</loc>"));
+        assert!(xml.contains("<loc>https://example.com/learn/glossary</loc>"));
+        assert!(xml.contains("<loc>https://example.com/learn/worlds</loc>"));
         assert!(xml.contains(
             "<loc>https://example.com/insights/smallest-exoplanets-radius</loc>"
         ));
@@ -1100,6 +1129,17 @@ mod tests {
         leptos::prelude::view! { <span></span> }
     }
 
+    fn init_ssr_executor() {
+        use leptos::prelude::*;
+
+        // Route generation suppresses resource loads process-wide. Finish it
+        // before any of these helpers starts rendering, even in parallel tests.
+        static INIT: std::sync::Once = std::sync::Once::new();
+        INIT.call_once(|| {
+            let _ = leptos_axum::generate_route_list(|| view! { <div/> });
+        });
+    }
+
     fn render_detail_page(uri: &str, state: ApiState) -> String {
         use crate::components::exoplanet_detail::ExoplanetDetailPage;
         use crate::components::stellarhost_detail::StellarHostDetailPage;
@@ -1128,9 +1168,7 @@ mod tests {
                     .await;
                     tokio::task::LocalSet::new()
                         .run_until(async move {
-                            let _ = leptos_axum::generate_route_list(
-                                || view! { <div/> },
-                            );
+                            init_ssr_executor();
                             let state_for_context = state.clone();
                             let handler =
                                 leptos_axum::render_app_async_with_context(
@@ -1224,5 +1262,504 @@ mod tests {
         assert_eq!(html.matches("<h1").count(), 1, "html: {html}");
         assert!(html.contains("<h2>Kepler-22</h2>"));
         assert!(html.contains("Prose paragraph."));
+    }
+
+    fn render_home_page(uri: &str, state: ApiState) -> (String, StatusCode) {
+        use crate::components::overview::OverviewPage;
+        use crate::i18n::I18nContextProvider;
+        use leptos::prelude::*;
+        use leptos_router::SsrMode;
+        use leptos_router::StaticSegment;
+        use leptos_router::components::{Route, Router, Routes};
+
+        let uri = uri.to_string();
+        std::thread::Builder::new()
+            .stack_size(16 * 1024 * 1024)
+            .spawn(move || {
+                // With hydrate enabled, i18n's initialization effect writes
+                // the locale while the homepage's Suspense children read it.
+                let runtime = tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()
+                    .expect("test runtime");
+                runtime.block_on(async move {
+                    tokio::task::LocalSet::new()
+                        .run_until(async move {
+                            init_ssr_executor();
+                            let state_for_context = state.clone();
+                            let handler =
+                                leptos_axum::render_app_async_with_context(
+                                    move || {
+                                        provide_context(
+                                            state_for_context.clone(),
+                                        );
+                                    },
+                                    move || {
+                                        view! {
+                                            <html>
+                                                <head></head>
+                                                <body>
+                                                    <I18nContextProvider enable_cookie=false>
+                                                        <Router>
+                                                            <TestLocaleSync/>
+                                                            <Routes fallback=|| ()>
+                                                                <Route path=StaticSegment("") view=|| view! { <OverviewPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=StaticSegment("zh-CN") view=|| view! { <OverviewPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=StaticSegment("ja") view=|| view! { <OverviewPage/> } ssr=SsrMode::Async/>
+                                                            </Routes>
+                                                        </Router>
+                                                    </I18nContextProvider>
+                                                </body>
+                                            </html>
+                                        }
+                                    },
+                                );
+                            let response = handler(
+                                Request::builder()
+                                    .uri(uri)
+                                    .body(Body::empty())
+                                    .unwrap(),
+                            )
+                            .await;
+                            let status = response.status();
+                            let body = axum::body::to_bytes(
+                                response.into_body(),
+                                usize::MAX,
+                            )
+                            .await
+                            .unwrap();
+                            (String::from_utf8(body.to_vec()).unwrap(), status)
+                        })
+                        .await
+                })
+            })
+            .expect("render thread")
+            .join()
+            .expect("render thread panicked")
+    }
+
+    fn render_learn_page(uri: &str, state: ApiState) -> (String, StatusCode) {
+        use crate::components::learn::{
+            LearnGlossaryPage, LearnMethodPage, LearnMethodsPage,
+            LearnOverviewPage, LearnStarPage, LearnStarsPage, LearnWorldsPage,
+        };
+        use crate::i18n::I18nContextProvider;
+        use leptos::prelude::*;
+        use leptos_router::SsrMode;
+        use leptos_router::components::{Route, Router, Routes};
+        use leptos_router::path;
+
+        let uri = uri.to_string();
+        std::thread::Builder::new()
+            .stack_size(16 * 1024 * 1024)
+            .spawn(move || {
+                let runtime = tokio::runtime::Builder::new_multi_thread()
+                    .worker_threads(2)
+                    .enable_all()
+                    .build()
+                    .expect("test runtime");
+                runtime.block_on(async move {
+                    tokio::task::LocalSet::new()
+                        .run_until(async move {
+                            init_ssr_executor();
+                            let state_for_context = state.clone();
+                            let handler =
+                                leptos_axum::render_app_async_with_context(
+                                    move || {
+                                        provide_context(
+                                            state_for_context.clone(),
+                                        );
+                                    },
+                                    move || {
+                                        view! {
+                                            <html>
+                                                <head></head>
+                                                <body>
+                                                    <I18nContextProvider enable_cookie=false>
+                                                        <Router>
+                                                            <TestLocaleSync/>
+                                                            <Routes fallback=|| ()>
+                                                                <Route path=path!("/learn") view=|| view! { <LearnOverviewPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/learn/methods") view=|| view! { <LearnMethodsPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/learn/methods/:slug") view=|| view! { <LearnMethodPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/learn/stars") view=|| view! { <LearnStarsPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/learn/stars/:slug") view=|| view! { <LearnStarPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/learn/glossary") view=|| view! { <LearnGlossaryPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/learn/worlds") view=|| view! { <LearnWorldsPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/zh-CN/learn") view=|| view! { <LearnOverviewPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/zh-CN/learn/methods") view=|| view! { <LearnMethodsPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/zh-CN/learn/methods/:slug") view=|| view! { <LearnMethodPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/zh-CN/learn/stars") view=|| view! { <LearnStarsPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/zh-CN/learn/stars/:slug") view=|| view! { <LearnStarPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/zh-CN/learn/glossary") view=|| view! { <LearnGlossaryPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/zh-CN/learn/worlds") view=|| view! { <LearnWorldsPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/ja/learn") view=|| view! { <LearnOverviewPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/ja/learn/methods") view=|| view! { <LearnMethodsPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/ja/learn/methods/:slug") view=|| view! { <LearnMethodPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/ja/learn/stars") view=|| view! { <LearnStarsPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/ja/learn/stars/:slug") view=|| view! { <LearnStarPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/ja/learn/glossary") view=|| view! { <LearnGlossaryPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/ja/learn/worlds") view=|| view! { <LearnWorldsPage/> } ssr=SsrMode::Async/>
+                                                            </Routes>
+                                                        </Router>
+                                                    </I18nContextProvider>
+                                                </body>
+                                            </html>
+                                        }
+                                    },
+                                );
+                            let response = handler(
+                                Request::builder()
+                                    .uri(uri)
+                                    .body(Body::empty())
+                                    .unwrap(),
+                            )
+                            .await;
+                            let status = response.status();
+                            let body = axum::body::to_bytes(
+                                response.into_body(),
+                                usize::MAX,
+                            )
+                            .await
+                            .unwrap();
+                            (String::from_utf8(body.to_vec()).unwrap(), status)
+                        })
+                        .await
+                })
+            })
+            .expect("render thread")
+            .join()
+            .expect("render thread panicked")
+    }
+
+    #[test]
+    fn learn_pages_render_one_h1_and_live_counts() {
+        let state = create_test_state();
+        for (path, expected_count) in [
+            (
+                "/learn",
+                "3 confirmed exoplanets and 3 host stars in the catalog.",
+            ),
+            (
+                "/learn/methods",
+                "3 confirmed exoplanets and 3 host stars in the catalog.",
+            ),
+            (
+                "/learn/methods/transit",
+                "2 planets in the catalog were found by this method.",
+            ),
+            (
+                "/learn/methods/radial-velocity",
+                "4 planets in the catalog were found by this method.",
+            ),
+            (
+                "/learn/methods/microlensing",
+                "3 planets in the catalog were found by this method.",
+            ),
+            (
+                "/learn/methods/imaging",
+                "5 planets in the catalog were found by this method.",
+            ),
+            (
+                "/learn/methods/timing",
+                "6 planets in the catalog were found by this method.",
+            ),
+            (
+                "/learn/methods/astrometry",
+                "7 planets in the catalog were found by this method.",
+            ),
+            (
+                "/learn/stars",
+                "3 confirmed exoplanets and 3 host stars in the catalog.",
+            ),
+            ("/learn/stars/o", "2 host stars of type O in the catalog."),
+            ("/learn/stars/b", "3 host stars of type B in the catalog."),
+            ("/learn/stars/a", "4 host stars of type A in the catalog."),
+            ("/learn/stars/f", "5 host stars of type F in the catalog."),
+            ("/learn/stars/g", "6 host stars of type G in the catalog."),
+            ("/learn/stars/k", "7 host stars of type K in the catalog."),
+            ("/learn/stars/m", "8 host stars of type M in the catalog."),
+            (
+                "/learn/glossary",
+                "3 confirmed exoplanets and 3 host stars in the catalog.",
+            ),
+            (
+                "/learn/worlds",
+                "3 confirmed exoplanets and 3 host stars in the catalog.",
+            ),
+        ] {
+            let (html, status) = render_learn_page(path, state.clone());
+            assert_eq!(status, StatusCode::OK, "status for {path}: {html}");
+            assert_eq!(
+                html.matches("<h1").count(),
+                1,
+                "expected one <h1> for {path}: {html}"
+            );
+            assert!(
+                html.contains(expected_count),
+                "expected `{expected_count}` for {path}: {html}"
+            );
+        }
+    }
+
+    #[test]
+    fn learn_unknown_slugs_return_not_found() {
+        let state = create_test_state();
+        for path in ["/learn/methods/not-a-method", "/learn/stars/z"] {
+            let (html, status) = render_learn_page(path, state.clone());
+            assert_eq!(
+                status,
+                StatusCode::NOT_FOUND,
+                "status for {path}: {html}"
+            );
+            assert!(html.contains("Not Found"), "body for {path}: {html}");
+        }
+    }
+
+    #[test]
+    fn learn_locale_pages_emit_noindex_outside_english() {
+        let state = create_test_state();
+        for (path, expected_noindex) in [
+            ("/learn", false),
+            ("/learn/methods/transit", false),
+            ("/learn/worlds", false),
+            ("/ja/learn", true),
+            ("/ja/learn/methods/transit", true),
+            ("/ja/learn/worlds", true),
+            ("/zh-CN/learn/stars/k", true),
+        ] {
+            let (html, status) = render_learn_page(path, state.clone());
+            assert_eq!(status, StatusCode::OK, "status for {path}: {html}");
+            assert_eq!(
+                html.contains("content=\"noindex\""),
+                expected_noindex,
+                "unexpected robots meta for {path}"
+            );
+            if path == "/ja/learn/worlds" {
+                assert!(html.contains("/ja/exoplanets/Kepler-22%20b"));
+            }
+        }
+    }
+
+    #[test]
+    fn world_highlights_pick_rows_and_skip_missing_columns() {
+        let exoplanets_df = df! {
+            "pl_name" => &[
+                "PSR B1257+12 b",
+                "PSR B1257+12 c",
+                "Hot b",
+                "Big b",
+                "Warm b",
+            ],
+            "discoverymethod" => &[
+                "Pulsar Timing",
+                "Pulsar Timing",
+                "Transit",
+                "Transit",
+                "Radial Velocity",
+            ],
+            "disc_year" => &[1992i64, 1994, 2019, 2020, 2010],
+            "pl_eqt" => &[400.0, 300.0, 4050.0, 1000.0, 800.0],
+            "pl_rade" => &[1.0, 1.0, 1.5, 20.0, 2.0],
+        }
+        .unwrap();
+        let stellarhosts_df = df! {
+            "hostname" => &[
+                "PSR B1257+12",
+                "HD Many",
+                "Kepler-16",
+                "Close",
+                "Other Binary",
+            ],
+            "sy_dist" => &[150.0, 100.0, 75.0, 1.3, 200.0],
+            "sy_pnum" => &[2i64, 8, 1, 1, 4],
+            "sy_snum" => &[1i64, 1, 2, 1, 2],
+            "cb_flag" => &[0i64, 0, 1, 0, 0],
+        }
+        .unwrap();
+
+        let worlds = compute_world_highlights(&exoplanets_df, &stellarhosts_df);
+        let find = |rule: WorldRule| {
+            worlds
+                .iter()
+                .find(|world| world.rule == rule)
+                .unwrap_or_else(|| panic!("missing rule {rule:?}"))
+        };
+
+        let pulsar = find(WorldRule::PulsarTiming);
+        assert_eq!(pulsar.name, "PSR B1257+12 b");
+        assert_eq!(pulsar.value, "Pulsar Timing");
+        assert_eq!(pulsar.target, WorldTarget::Exoplanet);
+
+        let most = find(WorldRule::MostPlanets);
+        assert_eq!(most.name, "HD Many");
+        assert_eq!(most.value, "8 planets");
+        assert_eq!(most.target, WorldTarget::StellarHost);
+
+        let circumbinary = find(WorldRule::Circumbinary);
+        // "Other Binary" has two stars and more planets but no cb_flag.
+        assert_eq!(circumbinary.name, "Kepler-16");
+        assert_eq!(circumbinary.value, "2 stars · 1 planet");
+        assert_eq!(circumbinary.target, WorldTarget::StellarHost);
+
+        let nearest = find(WorldRule::Nearest);
+        assert_eq!(nearest.name, "Close");
+        assert_eq!(nearest.value, "1.3 pc");
+        assert_eq!(nearest.target, WorldTarget::StellarHost);
+
+        let hottest = find(WorldRule::Hottest);
+        assert_eq!(hottest.name, "Hot b");
+        assert_eq!(hottest.value, "4050 K");
+        assert_eq!(hottest.target, WorldTarget::Exoplanet);
+
+        let largest = find(WorldRule::Largest);
+        assert_eq!(largest.name, "Big b");
+        assert_eq!(largest.value, "20.00 R⊕");
+        assert_eq!(largest.target, WorldTarget::Exoplanet);
+
+        let sparse_exoplanets = df! {
+            "pl_name" => &["Solo b"],
+        }
+        .unwrap();
+        let sparse_hosts = df! {
+            "hostname" => &["Solo"],
+        }
+        .unwrap();
+        assert!(
+            compute_world_highlights(&sparse_exoplanets, &sparse_hosts)
+                .is_empty()
+        );
+
+        let fixture_worlds = &create_test_state().overview_stats.worlds;
+        assert!(
+            fixture_worlds
+                .iter()
+                .any(|world| world.rule == WorldRule::Nearest
+                    && world.name == "HD 189733")
+        );
+        assert!(fixture_worlds.iter().any(|world| {
+            world.rule == WorldRule::Largest && world.name == "Kepler-22 b"
+        }));
+        assert!(
+            !fixture_worlds
+                .iter()
+                .any(|world| world.rule == WorldRule::PulsarTiming)
+        );
+        assert!(
+            !fixture_worlds
+                .iter()
+                .any(|world| world.rule == WorldRule::Circumbinary)
+        );
+    }
+
+    #[test]
+    fn learn_worlds_page_shows_fixture_rule_cards() {
+        let state = create_test_state();
+        let (html, status) = render_learn_page("/learn/worlds", state);
+        assert_eq!(status, StatusCode::OK, "body: {html}");
+        assert_eq!(html.matches("<h1").count(), 1, "html: {html}");
+        assert!(html.contains("Host with most planets"));
+        assert!(html.contains("Nearest system"));
+        assert!(html.contains("Largest planet"));
+        assert!(html.contains("Kepler-22 b"));
+        assert!(html.contains("/exoplanets/Kepler-22%20b"));
+        assert!(html.contains("HD 189733"));
+        assert!(html.contains("/stellarhosts/HD%20189733"));
+        assert!(html.contains(
+            "The planet with the largest measured radius in the catalog."
+        ));
+        assert!(html.contains("world-card__symbol"), "html: {html}");
+        for symbol in ["⊛", "◎", "⬤"] {
+            assert!(
+                html.contains(symbol),
+                "missing world symbol `{symbol}`: {html}"
+            );
+        }
+    }
+
+    #[test]
+    fn homepage_renders_six_science_blocks_and_links() {
+        let state = create_test_state();
+        let (html, status) = render_home_page("/", state);
+        assert_eq!(status, StatusCode::OK, "body: {html}");
+        assert_eq!(html.matches("<h1").count(), 1, "html: {html}");
+        for heading in [
+            "What are exoplanets",
+            "Discovery methods",
+            "Star spectral types",
+            "Interesting worlds",
+            "Glossary",
+            "Get the data",
+        ] {
+            assert!(
+                html.contains(heading),
+                "missing heading `{heading}`: {html}"
+            );
+        }
+        for href in [
+            "/learn",
+            "/learn/methods",
+            "/learn/stars",
+            "/learn/worlds",
+            "/learn/glossary",
+            "/docs",
+        ] {
+            assert!(
+                html.contains(&format!("href=\"{href}\"")),
+                "missing link to {href}: {html}"
+            );
+        }
+
+        let stellar_start =
+            html.find("Stellar Classes").expect("stellar section title");
+        let stellar_end = html[stellar_start..]
+            .find("Discovery Methods")
+            .map(|offset| stellar_start + offset)
+            .unwrap_or(html.len());
+        let stellar_section = &html[stellar_start..stellar_end];
+        assert_eq!(
+            stellar_section.matches("class=\"group stat-row\"").count(),
+            5,
+            "stellar section: {stellar_section}"
+        );
+        assert!(stellar_section.contains("A — white A-type star"));
+        assert!(stellar_section.contains("M — red dwarf"));
+        assert!(!stellar_section.contains("O — blue O-type star"));
+        assert!(!stellar_section.contains("B — blue-white B-type star"));
+
+        assert!(html.contains("world-card__symbol"), "html: {html}");
+        assert!(html.contains("⊛"), "html: {html}");
+        assert!(html.contains("◎"), "html: {html}");
+        assert!(html.contains("⬤"), "html: {html}");
+    }
+
+    #[test]
+    fn homepage_hides_zero_host_stellar_classes() {
+        let mut state = create_test_state();
+        let mut stats = (*state.overview_stats).clone();
+        stats.stellar_classes = vec![
+            ("O".to_string(), 0),
+            ("B".to_string(), 0),
+            ("A".to_string(), 4),
+            ("F".to_string(), 5),
+            ("G".to_string(), 6),
+            ("K".to_string(), 7),
+            ("M".to_string(), 8),
+        ];
+        state.overview_stats = Arc::new(stats);
+
+        let (html, status) = render_home_page("/", state);
+        assert_eq!(status, StatusCode::OK, "body: {html}");
+        assert!(
+            !html.contains("href=\"/learn/stars/o\""),
+            "zero-host O class should be hidden: {html}"
+        );
+        assert!(
+            !html.contains("href=\"/learn/stars/b\""),
+            "zero-host B class should be hidden: {html}"
+        );
+        assert!(html.contains("href=\"/learn/stars/a\""), "html: {html}");
+        assert!(html.contains("href=\"/learn/stars/m\""), "html: {html}");
+        assert!(html.contains("star-swatch"), "html: {html}");
     }
 }

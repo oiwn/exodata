@@ -33,28 +33,26 @@ pub fn Navbar() -> impl IntoView {
     });
 
     // Desktop link styles
-    let link_class =
-        "px-4 py-2 rounded-lg transition-all duration-200 hover:bg-white/10";
-    let active_class =
-        "px-4 py-2 rounded-lg bg-white/20 text-purple-300 font-semibold";
-    let icon_link_class = "flex items-center justify-center w-10 h-10 rounded-lg text-gray-300 transition-all duration-200 hover:bg-white/10 hover:text-white";
+    let link_class = "navbar__link";
+    let active_class = "navbar__link--active";
+    let icon_link_class = "navbar__icon-link";
 
     // Mobile link styles
-    let mobile_link_class = "text-xl font-medium text-gray-300 hover:text-purple-400 py-3 px-6 rounded-lg hover:bg-white/5 w-full text-center transition-colors";
-    let mobile_active_class = "text-xl font-medium text-purple-300 bg-white/10 py-3 px-6 rounded-lg w-full text-center";
+    let mobile_link_class = "navbar__mobile-link";
+    let mobile_active_class = "navbar__mobile-link--active";
 
     view! {
-        <nav class="bg-slate-900/80 backdrop-blur-sm border-b border-purple-500/20 sticky top-0 z-50">
-            <div class="container mx-auto px-4">
-                <div class="flex justify-between items-center h-16">
+        <nav class="navbar">
+            <div class="navbar__container">
+                <div class="navbar__row">
                     <A href=move || localized_path("/", current_locale()) attr:class="flex items-center">
-                        <span class="text-xl md:text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">
+                        <span class="navbar__brand-text">
                             "🪐 Exoplanets"
                         </span>
                     </A>
 
                     // Desktop Navigation (hidden on mobile)
-                    <div class="hidden md:flex space-x-2 text-gray-300">
+                    <div class="navbar__links">
                         <A
                             href=move || localized_path("/stellarhosts", current_locale())
                             attr:class=move || {
@@ -130,7 +128,7 @@ pub fn Navbar() -> impl IntoView {
 
                     // Hamburger Button (visible on mobile only)
                     <button
-                        class="md:hidden flex items-center justify-center w-10 h-10 rounded-lg hover:bg-white/10 transition-colors"
+                        class="navbar__toggle"
                         aria-label=move || t_string!(i18n, nav.open_menu)
                         aria-expanded=move || mobile_menu_open.get()
                         aria-controls="mobile-menu"
@@ -144,17 +142,17 @@ pub fn Navbar() -> impl IntoView {
 
         // Mobile Menu Overlay
         <Show when=move || mobile_menu_open.get()>
-            <div class="fixed inset-0 z-50 md:hidden">
+            <div class="navbar__mobile-overlay">
                 // Backdrop
                 <div
-                    class="absolute inset-0 bg-slate-900/95 backdrop-blur-md"
+                    class="navbar__backdrop"
                     on:click=move |_| set_mobile_menu_open.set(false)
                 />
 
                 // Menu Content
                 <div
                     id="mobile-menu"
-                    class="relative z-10 flex flex-col h-full"
+                    class="navbar__mobile-content"
                     role="navigation"
                     aria-label=move || t_string!(i18n, nav.mobile_navigation)
                     on:keydown=move |e: KeyboardEvent| {
@@ -164,12 +162,12 @@ pub fn Navbar() -> impl IntoView {
                     }
                 >
                     // Header with close button
-                    <div class="flex items-center justify-between px-4 h-16 border-b border-purple-500/20">
-                        <span class="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">
+                    <div class="navbar__mobile-header">
+                        <span class="navbar__mobile-brand">
                             "🪐 Exoplanets"
                         </span>
                         <button
-                            class="flex items-center justify-center w-10 h-10 rounded-lg hover:bg-white/10 transition-colors"
+                            class="navbar__close"
                             aria-label=move || t_string!(i18n, nav.close_menu)
                             on:click=move |_| set_mobile_menu_open.set(false)
                         >
@@ -178,7 +176,7 @@ pub fn Navbar() -> impl IntoView {
                     </div>
 
                     // Navigation Links
-                    <div class="flex-1 flex flex-col items-center justify-center space-y-4 px-6">
+                    <div class="navbar__mobile-links">
                         <A
                             href=move || localized_path("/", current_locale())
                             attr:class=move || {
@@ -235,7 +233,7 @@ pub fn Navbar() -> impl IntoView {
                             target="_blank"
                             rel="noopener noreferrer"
                         >
-                            <span class="inline-flex items-center gap-3">
+                            <span class="navbar__mobile-github">
                                 {github_icon()}
                                 <span>"GitHub"</span>
                             </span>
@@ -262,15 +260,15 @@ fn LanguageSwitcher() -> impl IntoView {
     };
     let option_class = move |locale| {
         if current_locale() == locale {
-            "rounded-md bg-purple-500/25 px-2.5 py-1.5 text-xs font-semibold text-purple-200"
+            "language-switcher__option--active"
         } else {
-            "rounded-md px-2.5 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
+            "language-switcher__option"
         }
     };
 
     view! {
         <div
-            class="flex items-center gap-0.5 rounded-lg border border-slate-700 bg-slate-950/60 p-1"
+            class="language-switcher"
             role="group"
             aria-label=move || t_string!(i18n, nav.language)
         >

@@ -201,3 +201,7 @@
 .insight-data-panel__cell--rank {
   @apply font-semibold text-sky-300;
 }
+
+.insight-data-panel__link {
+  @apply text-cyan-300 hover:text-cyan-200 hover:underline transition-colors;
+}
