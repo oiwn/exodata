@@ -1,8 +1,6 @@
 # Exoplanets Catalog Technical Overview
 
-Exoplanets Catalog exposes NASA Exoplanet Archive data through a server-rendered website, REST API, read-only MCP server, and CLI with API and local-data backends.
-
-^^^ data data 
+Exoplanets Catalog exposes NASA Exoplanet Archive data through a website, REST API, read-only MCP server, and CLI with API and local-data backends.
 
 The project is built in Rust. The web application uses Leptos for SSR and hydration, Axum for HTTP routing, Polars for in-memory columnar data queries, and Parquet files generated from NASA Exoplanet Archive VOTable exports.
 
@@ -18,6 +16,7 @@ The website exposes the catalog through browsable, shareable routes:
 - [Exoplanets](/exoplanets) - table with pagination, sorting, filtering, and selectable columns
 - `/exoplanets/:pl_name` - exoplanet detail page
 - [Insights](/insights) and `/insights/:slug` - curated rankings and dataset views
+- [News](/news), `/news/:slug`, and `/news/feed.xml` - Markdown articles synced without a rebuild, plus an Atom feed
 - [Docs](/docs), [CLI](/docs/cli), [API](/docs/api), and [MCP](/docs/mcp) - rendered public documentation
 - [About](/about) - redirects to the documentation overview
 - [Swagger UI](/swagger-ui) - interactive OpenAPI documentation
@@ -119,6 +118,7 @@ Implementation specifications:
 - [cli.md](cli.md) - CLI contracts and development commands
 - [data-management.md](data-management.md) - source files and runtime data workflow
 - [column-metadata.md](column-metadata.md) - metadata extraction and schema exposure
+- [news.md](news.md) - Markdown news articles, loading, routes, and publishing
 - [exoplanet-detail.md](exoplanet-detail.md) - current and proposed detail-page contracts
 - [localization.md](localization.md) - locale behavior and translation scope
 - [testing.md](testing.md) - test coverage, fixtures, E2E setup, and verification
@@ -128,7 +128,7 @@ Working notes and internal planning:
 - [ctx.md](ctx.md) - active task context and open decisions
 - [roadmap.md](roadmap.md) - future work and issue-triage notes
 - [ideas.md](ideas.md) - uncommitted product and development-harness ideas
-- [tasks/_index.md](tasks/_index.md) - task queue and archived completion records
+- `specdev task list` - task queue and completion records
 
 ## Development
 
@@ -164,7 +164,7 @@ cargo test --locked --workspace
 
 ### Dependency Policy
 
-Canonical dependency requirements include major, minor, and patch components and use Cargo's normal caret semantics, except for explicit compatibility pins. `Cargo.lock` is committed. Use locked resolution for local checks; CI tests and coverage use `--locked`, and Cargo Leptos passes it to both server and hydration builds through `Cargo.toml`, including Docker builds. Dependency changes must keep the manifests and lockfile consistent.
+Use three-part caret dependency requirements, with explicit compatibility pins as needed. Commit `Cargo.lock` and keep it consistent with manifests. Local checks, CI tests, coverage, and Cargo Leptos server and hydration builds use `--locked`.
 
 Cargo Audit configuration lives in `.cargo/audit.toml`. Yanked-crate checks remain enabled, while unmaintained, unsound, and notice advisories are reported without failing CI. `RUSTSEC-2026-0194` is accepted because VOTable conversion reads trusted offline NASA files, and `RUSTSEC-2026-0195` is accepted because the affected Polars cloud XML paths are not enabled or used. Other advisories remain unsuppressed.
 

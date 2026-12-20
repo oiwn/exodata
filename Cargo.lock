@@ -1356,6 +1356,7 @@ dependencies = [
  "indicatif",
  "polars",
  "predicates",
+ "quick-xml 0.39.4",
  "rand 0.10.4",
  "reqwest 0.13.5",
  "serde",
@@ -1407,7 +1408,7 @@ dependencies = [
 
 [[package]]
 name = "exodata-web"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "axum",
  "console_error_panic_hook",
@@ -1429,6 +1430,7 @@ dependencies = [
  "sqlparser",
  "time",
  "tokio",
+ "toml 1.2.3+spec-1.1.0",
  "tower",
  "tracing",
  "tracing-subscriber",

@@ -22,7 +22,7 @@ use utoipa::{IntoParams, OpenApi, ToSchema};
 use utoipa_swagger_ui::SwaggerUi;
 
 use super::data::{exports, insights, sql, tables};
-use super::functions::DataStats;
+use super::functions::{DataStats, NewsArticle};
 use crate::metadata_helpers::encode_path_segment;
 use crate::server::cache::{HostDetailCache, InsightCache, TableCache};
 
@@ -32,6 +32,7 @@ pub struct ApiState {
     pub sitemap_index_xml: Arc<String>,
     pub sitemap_static_xml: Arc<String>,
     pub sitemap_entity_xml: Arc<HashMap<String, Arc<String>>>,
+    pub atom_feed_xml: Arc<String>,
     pub stellarhosts_df: Arc<DataFrame>,
     pub exoplanets_df: Arc<DataFrame>,
     pub stellarhosts_metadata: Arc<HashMap<String, ColumnMetadata>>,
@@ -42,6 +43,8 @@ pub struct ApiState {
     pub host_detail_cache: HostDetailCache,
     pub insight_cache: InsightCache,
     pub host_descriptions: Arc<HashMap<String, String>>,
+    /// Published news articles, newest first.
+    pub news: Arc<Vec<NewsArticle>>,
 }
 
 /// Generic query parameters for data endpoints
@@ -217,7 +220,8 @@ pub fn api_routes(state: ApiState) -> Router {
 pub fn site_routes(state: ApiState) -> Router {
     let mut router = Router::new()
         .route("/sitemap-index.xml", get(get_sitemap_index))
-        .route("/sitemap-static.xml", get(get_sitemap_static));
+        .route("/sitemap-static.xml", get(get_sitemap_static))
+        .route("/news/feed.xml", get(get_news_feed));
 
     for filename in state.sitemap_entity_xml.keys() {
         router = router.route(&format!("/{filename}"), get(get_sitemap_entity));
@@ -259,6 +263,13 @@ pub async fn get_sitemap_entity(
         Some(xml) => serve_xml(xml.clone()).await.into_response(),
         None => StatusCode::NOT_FOUND.into_response(),
     }
+}
+
+pub async fn get_news_feed(State(state): State<ApiState>) -> impl IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "application/atom+xml; charset=utf-8")],
+        state.atom_feed_xml.as_str().to_owned(),
+    )
 }
 
 pub async fn detail_export_middleware(
@@ -706,6 +717,7 @@ pub fn build_sitemaps(
     site_url: &str,
     stellarhosts_df: &DataFrame,
     exoplanets_df: &DataFrame,
+    news: &[NewsArticle],
 ) -> Result<SitemapSet, String> {
     let site_url = site_url.trim_end_matches('/');
 
@@ -714,6 +726,7 @@ pub fn build_sitemaps(
     let static_entries = build_static_urls(site_url)
         .into_iter()
         .map(|loc| SitemapEntry { loc, lastmod: None })
+        .chain(build_news_entries(site_url, news))
         .collect::<Vec<_>>();
     let stellarhost_entries = build_detail_entries(
         stellarhosts_df,
@@ -749,6 +762,90 @@ pub fn build_sitemaps(
         static_pages: render_urlset(&static_entries),
         entity_sitemaps,
     })
+}
+
+const ATOM_FEED_TITLE: &str = "Exodata news";
+const ATOM_FEED_AUTHOR: &str = "Exodata";
+
+pub fn build_atom_feed(site_url: &str, news: &[NewsArticle]) -> String {
+    let site_url = site_url.trim_end_matches('/');
+    let feed_url = format!("{site_url}/news/feed.xml");
+    let news_url = format!("{site_url}/news");
+    let updated = news
+        .iter()
+        .map(|article| article.summary.date.as_str())
+        .max()
+        .map(|date| format!("{date}T00:00:00Z"))
+        .unwrap_or_else(|| "1970-01-01T00:00:00Z".to_string());
+
+    let mut xml = String::from("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n");
+    xml.push_str("<feed xmlns=\"http://www.w3.org/2005/Atom\">\n");
+    xml.push_str(&format!(
+        "  <title>{}</title>\n",
+        escape_xml(ATOM_FEED_TITLE)
+    ));
+    xml.push_str(&format!("  <id>{}</id>\n", escape_xml(&feed_url)));
+    xml.push_str(&format!(
+        "  <link rel=\"self\" type=\"application/atom+xml\" href=\"{}\"/>\n",
+        escape_xml(&feed_url)
+    ));
+    xml.push_str(&format!(
+        "  <link rel=\"alternate\" type=\"text/html\" href=\"{}\"/>\n",
+        escape_xml(&news_url)
+    ));
+    xml.push_str(&format!("  <updated>{}</updated>\n", escape_xml(&updated)));
+    xml.push_str(&format!(
+        "  <author>\n    <name>{}</name>\n  </author>\n",
+        escape_xml(ATOM_FEED_AUTHOR)
+    ));
+
+    for article in news {
+        let article_url = format!("{site_url}/news/{}", article.summary.slug);
+        let timestamp = format!("{}T00:00:00Z", article.summary.date);
+        xml.push_str("  <entry>\n");
+        xml.push_str(&format!(
+            "    <title>{}</title>\n",
+            escape_xml(&article.summary.title)
+        ));
+        xml.push_str(&format!("    <id>{}</id>\n", escape_xml(&article_url)));
+        xml.push_str(&format!(
+            "    <link rel=\"alternate\" type=\"text/html\" href=\"{}\"/>\n",
+            escape_xml(&article_url)
+        ));
+        xml.push_str(&format!(
+            "    <updated>{}</updated>\n",
+            escape_xml(&timestamp)
+        ));
+        xml.push_str(&format!(
+            "    <published>{}</published>\n",
+            escape_xml(&timestamp)
+        ));
+        xml.push_str(&format!(
+            "    <summary>{}</summary>\n",
+            escape_xml(&article.summary.summary)
+        ));
+        xml.push_str("  </entry>\n");
+    }
+
+    xml.push_str("</feed>\n");
+    xml
+}
+
+/// `/news` (dated by its newest article) and one entry per article.
+fn build_news_entries(site_url: &str, news: &[NewsArticle]) -> Vec<SitemapEntry> {
+    let index = SitemapEntry {
+        loc: format!("{site_url}/news"),
+        lastmod: news
+            .iter()
+            .map(|article| article.summary.date.clone())
+            .max(),
+    };
+    std::iter::once(index)
+        .chain(news.iter().map(|article| SitemapEntry {
+            loc: format!("{site_url}/news/{}", article.summary.slug),
+            lastmod: Some(article.summary.date.clone()),
+        }))
+        .collect()
 }
 
 fn build_static_urls(site_url: &str) -> Vec<String> {

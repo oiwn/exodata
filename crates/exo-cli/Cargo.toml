@@ -34,6 +34,7 @@ serde_json = { workspace = true }
 toml = { workspace = true }
 polars = { workspace = true }
 votable = "0.7.0"
+quick-xml = "0.39"
 
 [dev-dependencies]
 assert_cmd = "2.2.2"

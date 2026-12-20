@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.5.1
+
+- News pages, four weekly catalog digests and an Atom feed.
+- Content-hashed release assets with immutable caching to prevent mixed JS, WASM and CSS versions.
+- `exodata dev arxiv` lists papers from the arXiv API for an inclusive date range.
+
+## 2026-12-20 — Atom feed for news
+
+- Atom feed for news at `/news/feed.xml`, with an `RSS feed` button on the news pages.
+- Task `ot4h`; source: operator brief 2026-12-20
+
+## 2026-12-20 — News section: Markdown articles at /news, synced without a rebuild
+
+- News section at `/news`: Markdown articles loaded at startup and synced with `just nix-upload-news`, with a filter by kind, article pages, and sitemap entries.
+- Task `v5ln`; source: operator brief 2026-12-20
+
+## 2026-12-16 — Update GitHub Actions to Node 24 versions
+
+- GitHub Actions moved to Node 24 majors (`checkout`, `setup-node`, `upload-artifact`, `codecov-action` to v7) and floating refs pinned to release tags.
+- Task `vnhv`
+
+## 2026-12-16 — CI runs once: PR checks only, tag-only release build, nothing on push to main
+
+- CI no longer re-runs coverage and deps-audit on push to `main`; checks run locally (prek) and on PRs, and the Nix release build runs only on `v*` tags or manual dispatch.
+- Task `zmrd`
+
 ## 2026-12-16 — Homepage and table polish after v0.5 review
 
 - Homepage polish (one small pictogram per card, equal-height cards, gradient spectral circles, horizontal world cards) and tables without inner scroll or sticky header, with pagination on the toolbar row.

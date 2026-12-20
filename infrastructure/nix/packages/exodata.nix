@@ -64,7 +64,8 @@ let
   root = ../../..;
   src = lib.fileset.toSource {
     inherit root;
-    fileset = lib.fileset.unions (
+    # News is uploaded separately, so an article must not change the app build.
+    fileset = lib.fileset.difference (lib.fileset.unions (
       map (p: root + p) [
         "/Cargo.toml"
         "/Cargo.lock"
@@ -77,7 +78,7 @@ let
         "/locales"
         "/content"
       ]
-    );
+    )) (lib.fileset.maybeMissing (root + "/content/news"));
   };
 
   common = {
@@ -123,12 +124,15 @@ craneLib.buildPackage (
     # Commit time of the flake source (YYYYMMDDHHMMSS), shown in the footer.
     BUILD_DATE = "${lib.substring 0 4 buildDate}-${lib.substring 4 2 buildDate}-${lib.substring 6 2 buildDate}";
     BUILD_TIMESTAMP = "${lib.substring 0 4 buildDate}-${lib.substring 4 2 buildDate}-${lib.substring 6 2 buildDate} ${lib.substring 8 2 buildDate}:${lib.substring 10 2 buildDate} UTC";
+    # Content-hashed names in pkg/; Leptos reads hash.txt next to the binary.
+    LEPTOS_HASH_FILES = "true";
 
     buildPhaseCargoCommand = "cargo leptos build --release --split";
     # cargo-leptos builds, so crane has no cargo log to install from; we install below.
     doNotPostBuildInstallCargoBinaries = true;
     installPhaseCommand = ''
       install -Dm755 target/release/exodata-web $out/bin/exodata
+      install -Dm644 target/release/hash.txt $out/bin/hash.txt
       mkdir -p $out/share/exodata
       cp -r target/site $out/share/exodata/site
     '';

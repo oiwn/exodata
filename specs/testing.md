@@ -11,6 +11,8 @@ This specification describes verification coverage and fixtures. Setup, commands
 
 CI uses locked workspace tests in [tests.yml](../.github/workflows/tests.yml). Formatting, Clippy, and typo checks are configured in [code-quality.yml](../.github/workflows/code-quality.yml). Local Justfile Clippy and CI Clippy have different target scopes; the checks skill explains when to use each.
 
+Dependency auditing runs in [deps-audit.yml](../.github/workflows/deps-audit.yml) on dependency changes and weekly. Running `cargo audit` in a commit hook can cause the RustSec advisory database updater to overwrite the inherited Git index.
+
 ## Browser Smoke Coverage
 
 [end2end/tests/smoke.spec.ts](../end2end/tests/smoke.spec.ts) covers:
@@ -21,7 +23,7 @@ CI uses locked workspace tests in [tests.yml](../.github/workflows/tests.yml). F
 - Metadata availability after homepage-to-stellarhosts client navigation.
 - Host and planet provenance containment on mobile.
 
-The suite uses Chromium with one worker. Its base URL defaults to `http://127.0.0.1:3000` and can be overridden with `PLAYWRIGHT_BASE_URL`. [playwright.config.ts](../end2end/playwright.config.ts) is the source for timeouts, retries, and reporting.
+The suite uses Chromium with one worker. Its base URL defaults to `http://127.0.0.1:3000` and can be overridden with `PLAYWRIGHT_BASE_URL`. [playwright.config.ts](../end2end/playwright.config.ts) is the source for timeouts, retries, and reporting. When port 3000 is occupied, run the suite on another free port and point Playwright at it, for example (from the repository root): `LEPTOS_SITE_ADDR=127.0.0.1:3100 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 EXO_DATA_DIR=end2end/runtime-data cargo leptos end-to-end --split`.
 
 ## Fixtures
 

@@ -3,3 +3,6 @@ rade = "rade"
 ratatui = "ratatui"
 unparseable = "unparseable"
 TOI = "TOI"
+
+[default.extend-identifiers]
+ot4h = "ot4h"

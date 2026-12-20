@@ -1,6 +1,6 @@
 [package]
 name = "exodata-web"
-version = "0.5.0"
+version = "0.5.1"
 edition = "2024"
 
 [workspace]
@@ -40,7 +40,7 @@ serde = { workspace = true }
 exo-core = { package = "exodata-core", path = "crates/exo-core", optional = true }
 exo-types = { package = "exodata-types", path = "crates/exo-types" }
 polars = { workspace = true, optional = true }
-time = { version = "0.3.55", features = ["macros", "formatting"], optional = true }
+time = { version = "0.3.55", features = ["macros", "formatting", "parsing"], optional = true }
 serde_json = { workspace = true, optional = true }
 percent-encoding = "2.3.2"
 pulldown-cmark = "0.13.4"
@@ -50,6 +50,7 @@ sqlparser = { version = "0.62.0", optional = true }
 moka = { version = "0.12.16", features = ["future"], optional = true }
 rmcp = { version = "3.2.0", features = ["server", "macros", "transport-streamable-http-server", "schemars"], optional = true }
 leptos_i18n = { version = "0.6.2", default-features = false }
+toml = { workspace = true, optional = true }
 
 [package.metadata.leptos-i18n]
 default = "en"
@@ -87,6 +88,7 @@ ssr = [
     "dep:serde_json",
     "dep:sqlparser",
     "dep:moka",
+    "dep:toml",
     # OpenAPI / Swagger
     "dep:utoipa",
     "dep:utoipa-swagger-ui",

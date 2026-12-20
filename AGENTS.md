@@ -55,6 +55,7 @@ generated public catalog-skill installations remain local and ignored.
 5. **User-Managed Commits:** Do not stage or commit changes. The user handles Git staging and commits unless they explicitly ask the agent to perform a specific Git action.
 6. **User-Run Destructive Actions:** The user prefers to run commits and destructive actions (deleting files or folders, removing git worktrees, `rm -rf`, resets, force operations, deploys, rollbacks) themselves. Give the exact command instead of running it.
 7. **No Infrastructure Internals:** Never write server IP addresses, origin hostnames, private ports, credentials, or similar infrastructure internals into tracked files (specs, docs, AGENTS.md, code comments). Refer to hosts by SSH alias (for example `exodata-vps`) or public domain instead.
+8. **Orchestrator Delegates:** When worker agents are available, the orchestrator always hands work to them instead of doing it itself. Check for workers before starting a task. The orchestrator writes the briefs, reviews the results, and brings decisions to the user.
 
 ## Behavioral Guidelines
 

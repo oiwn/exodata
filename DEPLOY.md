@@ -25,6 +25,9 @@ just nix-upload-data
 # Upload generated description.md files, then restart the app:
 just nix-upload-descriptions
 
+# Upload approved news articles (never drafts), then restart the app:
+just nix-upload-news
+
 # Push Grafana Alloy credentials to the VPS:
 just nix-push-secrets
 ```
@@ -43,7 +46,7 @@ never use `path:.`, which copies Git-ignored credential files into the local Nix
 
 ## CI Policy
 
-- Local prek hooks run on commit: fmt, clippy, tests, audit, typos.
+- Local prek hooks run on commit: gitleaks, typos, fmt, clippy and tests.
 - A PR into `main` runs code-quality, tests, e2e, coverage, and deps-audit
   (deps-audit only when Cargo files change).
 - Nothing runs on push to `main`.
@@ -53,7 +56,15 @@ never use `path:.`, which copies Git-ignored credential files into the local Nix
 
 ## Deploy a CI-Built Commit
 
-CI builds on `v*` tags (`git tag v0.4.2 && git push origin v0.4.2`) or manually:
+After merging a release PR into `main`, fetch the merged revision and push the release tag (for example, `v0.5.1`):
+
+```bash
+git fetch origin
+git tag -a v0.5.1 origin/main -m "Exodata v0.5.1"
+git push origin refs/tags/v0.5.1
+```
+
+CI builds on `v*` tags. For an untagged commit, trigger the build manually:
 
 ```bash
 gh workflow run nixos.yml --ref dev
@@ -62,14 +73,16 @@ gh workflow run nixos.yml --ref dev
 Wait for the run to finish at <https://github.com/oiwn/exodata/actions>. It
 evaluates the flake, builds the app and host, and pushes the results to Cachix.
 
-Then deploy the exact built revision:
+Then deploy the exact built revision (use the corresponding tag for a tagged release):
 
 ```bash
-just nix-deploy $(git rev-parse HEAD)
+just nix-deploy $(git rev-parse 'v0.5.1^{commit}')
 ```
 
 The recipe switches to `github:oiwn/exodata/<rev>#exodata-vps`, pulling the
 Cachix cache and restarting the `exodata` systemd service.
+
+For a manually triggered build, pass the commit SHA shown in the successful workflow run to `just nix-deploy`.
 
 ## Rollback
 
@@ -80,7 +93,7 @@ just nix-rollback
 This runs `nixos-rebuild switch --rollback` on the VPS and returns to the
 previous NixOS generation.
 
-## Upload Data and Descriptions
+## Upload Data, Descriptions and News
 
 Data lives outside the Nix store, under `/var/lib/exodata/` on the VPS.
 
@@ -97,8 +110,17 @@ Upload generated stellar-host descriptions (`description.md` only) from
 just nix-upload-descriptions
 ```
 
-Both recipes restart `exodata` after syncing, because the app loads data and
-descriptions at startup.
+Upload approved news articles from `content/news/` (drafts are excluded):
+
+```bash
+just nix-upload-news
+```
+
+Each recipe restarts `exodata` after syncing, because the app loads data,
+descriptions, and news at startup. `nix-upload-news` stops before syncing when
+`content/news/` has no `.md` files, so `rsync --delete` cannot wipe live
+articles. Upload data with `just nix-upload-data` before publishing an article
+that links to newly added planets.
 
 ## Secrets
 

@@ -1,0 +1,113 @@
+/* News list and article pages. Article prose reuses .docs-content. */
+
+.news-page {
+  @apply min-h-screen;
+}
+
+.news-page__container {
+  @apply mx-auto max-w-4xl px-4 py-10 md:px-6 md:py-14;
+}
+
+.news-header {
+  @apply mb-8;
+}
+
+.news-header--with-feed {
+  @apply md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-x-6;
+}
+
+.news-header__title {
+  @apply mb-4 text-4xl font-semibold tracking-tight text-white md:col-start-1 md:row-start-1 md:text-5xl;
+}
+
+.news-header__lead {
+  @apply text-base leading-7 text-text-soft md:col-start-1 md:row-start-2 md:text-lg md:leading-8;
+}
+
+.news-feed {
+  @apply mt-4 flex flex-col items-start gap-2 md:col-start-2 md:row-span-2 md:row-start-1 md:mt-0;
+}
+
+.news-feed--article {
+  @apply mt-10;
+}
+
+.news-feed__hint {
+  @apply text-sm text-muted md:max-w-44;
+}
+
+.news-feed-button {
+  @apply inline-flex min-h-10 items-center gap-2 rounded-lg border border-accent/40 bg-accent/10 px-4 py-2 text-sm font-medium text-accent-soft transition-colors hover:border-accent hover:bg-accent/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent;
+}
+
+.news-feed-button__icon {
+  @apply h-4 w-4 shrink-0;
+}
+
+.news-meta {
+  @apply mb-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs tabular-nums text-accent-cyan;
+}
+
+.news-filters {
+  @apply mb-8 flex flex-wrap gap-2;
+}
+
+.news-filter {
+  @apply rounded-lg border border-border px-3 py-1.5 text-sm text-text-soft transition-colors hover:border-border-strong hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent;
+}
+
+.news-filter--active {
+  @apply border-accent bg-accent/10 text-accent-soft;
+}
+
+.news-list {
+  @apply space-y-4;
+}
+
+.news-card {
+  @apply block rounded-card border border-border bg-panel/40 p-5 backdrop-blur-sm transition-colors hover:border-border-strong hover:bg-panel/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:p-6;
+}
+
+.news-card__title {
+  @apply mb-2 text-xl font-semibold text-white;
+}
+
+.news-card__summary {
+  @apply text-sm leading-6 text-muted;
+}
+
+.news-empty {
+  @apply py-8 text-muted;
+}
+
+.news-back {
+  @apply mb-6 text-sm font-medium text-muted hover:text-white;
+}
+
+.news-page .docs-content blockquote {
+  @apply my-5 border-l-2 border-accent/50 pl-4 text-text-soft;
+}
+
+.news-aside {
+  @apply mt-10 border-t border-border pt-6;
+}
+
+.news-aside__title {
+  @apply mb-3 text-lg font-semibold text-white;
+}
+
+.news-planets {
+  @apply flex flex-wrap gap-2;
+}
+
+.news-planets__link {
+  @apply inline-block rounded-lg border border-border px-3 py-1.5 text-sm text-accent-soft transition-colors hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent;
+}
+
+.news-sources {
+  @apply list-disc space-y-1 pl-5 text-sm;
+}
+
+.news-sources__link {
+  @apply break-all text-accent-soft underline underline-offset-4 hover:text-white;
+}

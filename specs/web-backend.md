@@ -40,6 +40,12 @@ REST returns `{ data, columns, total, total_all, page, limit }`. Leptos `TableDa
 
 Startup capacities are set in `main.rs`. Host-detail entries are keyed by hostname; insight entries by slug. Dataset files are loaded once, so replacing runtime data requires restart. `get_stats` returns precomputed `DataStats`; it does not recompute homepage aggregations per request.
 
+## Static Assets and Caching
+
+`cargo leptos build` writes the site under `LEPTOS_SITE_ROOT`; `/pkg/` files are served from `site_pkg_dir`. The shell links the generated stylesheet once with `HashedStylesheet id="leptos"` using `LeptosOptions`: unhashed dev builds link `/pkg/<output-name>.css`, while hashed builds resolve the content hash from `hash.txt`. With `LEPTOS_HASH_FILES=true`, release builds rename JS, WASM, CSS, the wasm-split loader, manifest, chunks, and per-view split files to include a 22-character URL-safe base64 hash before the extension; `pkg/snippets/` stays unhashed. cargo-leptos writes `hash.txt` in the build profile directory (`target/<profile>/hash.txt` locally); Leptos reads `LEPTOS_HASH_FILE_NAME` (default `hash.txt`) from the running executable's directory.
+
+The `/pkg/` cache middleware sets `Cache-Control`: `public, max-age=31536000, immutable` for successful or `304 Not Modified` responses to a hashed file directly under `/pkg/` when `hash_files` is enabled, and `no-cache` for every other `/pkg/` response (unhashed names, split placeholder names, `pkg/snippets/`, and errors). Non-`/pkg/` paths are untouched. Conditional requests return `304` with the same policy as the `200`, and the reverse proxy preserves this header for `/pkg/`.
+
 ## Detail Contracts
 
 Website GET/HEAD detail paths normalize trailing slashes with 301 redirects preserving locale/query. Malformed percent escapes or UTF-8 return 400; extra literal path segments return 404 before Leptos routing. Exact case and literal + remain significant; valid nonexistent names use the branded 404. This middleware excludes utility/export paths and other methods.
