@@ -448,6 +448,7 @@ mod tests {
             sitemap_index_xml: Arc::new(String::new()),
             sitemap_static_xml: Arc::new(String::new()),
             sitemap_entity_xml: Arc::new(HashMap::new()),
+            atom_feed_xml: Arc::new(String::new()),
             stellarhosts_df: Arc::new(stellarhosts_df),
             exoplanets_df: Arc::new(exoplanets_df),
             stellarhosts_metadata: Arc::new(HashMap::new()),
@@ -474,6 +475,7 @@ mod tests {
             host_detail_cache: build_host_detail_cache(64),
             insight_cache: build_insight_cache(16),
             host_descriptions: Arc::new(HashMap::new()),
+            news: Arc::new(Vec::new()),
         }
     }
 

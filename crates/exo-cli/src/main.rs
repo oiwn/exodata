@@ -4,6 +4,7 @@ use anyhow::Result;
 use clap::{Parser, ValueEnum};
 use exo_cli::{
     api::ApiClient,
+    arxiv,
     backend::{
         CatalogBackend, DatasetKind, RowsQuery, compiled_insight_meta,
         insight_meta_rows, resolve_backend, schema_rows,
@@ -97,6 +98,18 @@ enum DevCommands {
     Descriptions {
         #[clap(subcommand)]
         command: DescriptionCommands,
+    },
+    /// List arXiv papers submitted in an inclusive GMT date range
+    Arxiv {
+        /// First date (YYYY-MM-DD)
+        #[arg(long)]
+        from: String,
+        /// Last date (YYYY-MM-DD), included
+        #[arg(long)]
+        to: String,
+        /// arXiv category to search, including cross-listed papers
+        #[arg(long, default_value = "astro-ph.EP")]
+        category: String,
     },
     /// View fields from a VOTable file
     ViewFields { path: String },
@@ -792,6 +805,14 @@ fn main() -> Result<()> {
                     )?;
                 }
             },
+            DevCommands::Arxiv { from, to, category } => {
+                let entries = arxiv::run(&from, &to, &category)?;
+                output::render_rows(
+                    &arxiv::rows(&entries),
+                    &arxiv::columns(),
+                    format,
+                )?;
+            }
             DevCommands::ViewFields { path } => {
                 votable_helpers::print_votable_headers(&path);
             }

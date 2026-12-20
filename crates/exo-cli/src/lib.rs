@@ -1,4 +1,5 @@
 pub mod api;
+pub mod arxiv;
 pub mod backend;
 pub mod commands;
 pub mod config;

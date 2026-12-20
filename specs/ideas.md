@@ -28,9 +28,14 @@ Uncommitted possibilities and remaining gaps. Current behavior belongs in techni
 - [ ] Consider short URLs (#104), arXiv integration (#100), and `llms.txt` (#98) as separate features with explicit acceptance criteria.
 - [ ] Finish page-specific translations and metadata as described in [localization.md](localization.md).
 
+## News
+
+- [ ] **Automatic glossary links:** in news articles, link the first use of a known term to its `/learn/glossary` entry. Skip headings, code and existing links.
+- [ ] **"What if" articles:** speculative questions answered from real arXiv papers, with known facts kept apart from speculation. First topic: could there be life on a moon of a gas giant orbiting a red dwarf?
+
 ## Remaining SEO Follow-ups
 
-The first routing/head-metadata batch is complete; dated audit evidence and remaining scope are preserved in [task 0012](tasks/done/0012-seo-audit-fixes.md). Select and specify new tasks before implementing these remaining items.
+The first routing/head-metadata batch is complete (historical task 0012). Select and specify new tasks before implementing these remaining items.
 
 - [ ] Add compatible security headers with deployment-specific verification.
 - [ ] Reduce duplicated metadata payloads and remeasure mobile performance before choosing further optimization.

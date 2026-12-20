@@ -169,6 +169,7 @@ exodata dev
 ├── view-exoplanets-stats
 ├── convert-raw-files
 ├── sql
+├── arxiv
 ├── descriptions scan
 ├── descriptions analyze
 └── insights run-all
@@ -185,6 +186,17 @@ exodata dev insights run-all --data-dir data
 ```
 
 The old top-level development command paths are intentionally removed. Existing local scripts should migrate to `exodata dev ...`.
+
+### arXiv Paper Listing
+
+```bash
+exodata dev arxiv --from 2026-12-14 --to 2026-12-20
+exodata dev arxiv --from 2026-12-14 --to 2026-12-20 --category astro-ph.EP --output json
+```
+
+`dev arxiv` lists papers submitted in an inclusive GMT date range from the arXiv Atom API in one request (`start=0`, `max_results=2000`, oldest first). `--category` defaults to `astro-ph.EP` and includes cross-listed papers; `main_category` shows the paper's primary category. Dates must be strict `YYYY-MM-DD` with `--from` not after `--to`.
+
+Table, CSV, and lines output columns are `date` (first submission date), `arxiv_id` (without version), `main_category`, `title`, and `link` (`https://arxiv.org/abs/<id>`). JSON adds `authors`, `abstract`, `comment`, and `doi`; titles and abstracts collapse whitespace. The command fails on HTTP errors, arXiv error entries, and when `opensearch:totalResults` exceeds the returned entries.
 
 ### DeepSeek Connectivity Probe
 

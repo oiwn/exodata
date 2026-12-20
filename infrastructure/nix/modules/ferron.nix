@@ -23,6 +23,13 @@ let
             directory_listing #false
             file_cache_control "public, max-age=3600"
         }
+        // Static assets: the app sets Cache-Control itself (immutable for hashed
+        // names, no-cache otherwise). Sibling of "/" so it does not inherit the
+        // header_replace below; path stays intact (no remove_base).
+        location "/pkg" {
+            proxy "http://127.0.0.1:3000"
+            dynamic_compressed #true
+        }
         location "/" {
             proxy "http://127.0.0.1:3000"
             header_replace "Cache-Control" "no-cache"

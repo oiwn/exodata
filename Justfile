@@ -87,3 +87,10 @@ nix-upload-data:
 nix-upload-descriptions:
   rsync -rtpv --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r --include='*/' --include='description.md' --exclude='*' content/systems/ {{nix_host}}:/var/lib/exodata/content/
   ssh {{nix_host}} "systemctl restart exodata"
+
+# Upload approved news articles (never drafts), then restart the app. Removes
+# articles deleted locally, so it stops when there are none to upload.
+nix-upload-news:
+  ls content/news/*.md > /dev/null
+  rsync -rtpv --delete --exclude='drafts/' --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r content/news/ {{nix_host}}:/var/lib/exodata/news/
+  ssh {{nix_host}} "systemctl restart exodata"

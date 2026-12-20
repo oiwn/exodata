@@ -15,6 +15,7 @@ use polars::prelude::{AnyValue, Column, DataFrame};
 
 pub mod details;
 pub mod insights;
+pub mod news;
 pub mod tables;
 
 pub use details::{
@@ -22,6 +23,9 @@ pub use details::{
     get_stellar_host_detail,
 };
 pub use insights::get_insight;
+pub use news::{
+    NewsArticle, NewsKind, NewsSummary, get_news_article, get_news_list,
+};
 pub use tables::{get_exoplanets_page, get_stellarhosts_page};
 
 #[derive(

@@ -1,6 +1,6 @@
 # Exoplanets MCP Discovery Research
 
-Research date: 2026-10-06. Implements the research deliverable for [task 0002](tasks/0002-exoplanets-mcp-seo-research.md) and [issue #146](https://github.com/oiwn/exodata/issues/146). Audience: English-speaking users connecting AI clients to exoplanet records. This report proposes content requirements and technical follow-ups; it does not implement or publish them.
+Research date: 2026-10-06. Research deliverable for historical task 0002 and [issue #146](https://github.com/oiwn/exodata/issues/146). Audience: English-speaking users connecting AI clients to exoplanet records. This report proposes content requirements and technical follow-ups.
 
 ## Outcome and evidence limits
 

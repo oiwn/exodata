@@ -25,11 +25,13 @@ mod tests {
         prewarm_default_pages,
     };
     use crate::server::functions::{
-        DataStats, WorldRule, WorldTarget, compute_world_highlights,
+        DataStats, NewsArticle, NewsKind, NewsSummary, WorldRule, WorldTarget,
+        compute_world_highlights,
     };
     use crate::server::handlers::{
-        ApiState, build_sitemaps, get_exoplanets, get_exoplanets_schema,
-        get_stellarhosts, get_stellarhosts_schema, site_routes,
+        ApiState, build_atom_feed, build_sitemaps, get_exoplanets,
+        get_exoplanets_schema, get_stellarhosts, get_stellarhosts_schema,
+        site_routes,
     };
 
     fn date_sort_data() -> DataFrame {
@@ -184,6 +186,7 @@ mod tests {
             "https://example.com",
             &stellarhosts_df,
             &exoplanets_df,
+            &[],
         )
         .unwrap();
 
@@ -198,6 +201,7 @@ mod tests {
                     .map(|(filename, xml)| (filename, Arc::new(xml)))
                     .collect(),
             ),
+            atom_feed_xml: Arc::new(build_atom_feed("https://example.com", &[])),
             stellarhosts_df: Arc::new(stellarhosts_df),
             exoplanets_df: Arc::new(exoplanets_df),
             stellarhosts_metadata: Arc::new(HashMap::new()),
@@ -239,6 +243,7 @@ mod tests {
             host_detail_cache: build_host_detail_cache(64),
             insight_cache: build_insight_cache(16),
             host_descriptions: Arc::new(HashMap::new()),
+            news: Arc::new(Vec::new()),
         }
     }
 
@@ -933,6 +938,7 @@ mod tests {
             "https://example.com",
             &stellarhosts_df,
             &exoplanets_df,
+            &[],
         )
         .unwrap();
 
@@ -984,6 +990,7 @@ mod tests {
             "https://example.com",
             &stellarhosts_df,
             &exoplanets_df,
+            &[],
         )
         .unwrap();
         let stellarhosts_xml = sitemaps
@@ -1036,12 +1043,14 @@ mod tests {
             "https://example.com",
             &stellarhosts_df,
             &exoplanets_df,
+            &[],
         )
         .unwrap();
         let second = build_sitemaps(
             "https://example.com",
             &stellarhosts_df,
             &exoplanets_df,
+            &[],
         )
         .unwrap();
 
@@ -1104,6 +1113,7 @@ mod tests {
                 "https://example.com",
                 &stellarhosts_df,
                 exoplanets_df,
+                &[],
             )
             .unwrap();
             assert!(!sitemaps.index.contains("<lastmod>"));
@@ -1430,6 +1440,295 @@ mod tests {
             .expect("render thread")
             .join()
             .expect("render thread panicked")
+    }
+
+    fn render_news_page(uri: &str, state: ApiState) -> (String, StatusCode) {
+        use crate::components::news::{NewsArticlePage, NewsPage};
+        use crate::i18n::I18nContextProvider;
+        use leptos::prelude::*;
+        use leptos_router::SsrMode;
+        use leptos_router::components::{Route, Router, Routes};
+        use leptos_router::path;
+
+        let uri = uri.to_string();
+        std::thread::Builder::new()
+            .stack_size(16 * 1024 * 1024)
+            .spawn(move || {
+                let runtime = tokio::runtime::Builder::new_multi_thread()
+                    .worker_threads(2)
+                    .enable_all()
+                    .build()
+                    .expect("test runtime");
+                runtime.block_on(async move {
+                    tokio::task::LocalSet::new()
+                        .run_until(async move {
+                            init_ssr_executor();
+                            let state_for_context = state.clone();
+                            let handler =
+                                leptos_axum::render_app_async_with_context(
+                                    move || {
+                                        provide_context(
+                                            state_for_context.clone(),
+                                        );
+                                    },
+                                    move || {
+                                        view! {
+                                            <html>
+                                                <head></head>
+                                                <body>
+                                                    <I18nContextProvider enable_cookie=false>
+                                                        <Router>
+                                                            <TestLocaleSync/>
+                                                            <Routes fallback=|| ()>
+                                                                <Route path=path!("/news") view=|| view! { <NewsPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/news/:slug") view=|| view! { <NewsArticlePage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/zh-CN/news") view=|| view! { <NewsPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/zh-CN/news/:slug") view=|| view! { <NewsArticlePage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/ja/news") view=|| view! { <NewsPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/ja/news/:slug") view=|| view! { <NewsArticlePage/> } ssr=SsrMode::Async/>
+                                                            </Routes>
+                                                        </Router>
+                                                    </I18nContextProvider>
+                                                </body>
+                                            </html>
+                                        }
+                                    },
+                                );
+                            let response = handler(
+                                Request::builder()
+                                    .uri(uri)
+                                    .body(Body::empty())
+                                    .unwrap(),
+                            )
+                            .await;
+                            let status = response.status();
+                            let body = axum::body::to_bytes(
+                                response.into_body(),
+                                usize::MAX,
+                            )
+                            .await
+                            .unwrap();
+                            (String::from_utf8(body.to_vec()).unwrap(), status)
+                        })
+                        .await
+                })
+            })
+            .expect("render thread")
+            .join()
+            .expect("render thread panicked")
+    }
+
+    fn news_article(slug: &str, date: &str, kind: NewsKind) -> NewsArticle {
+        NewsArticle {
+            summary: NewsSummary {
+                slug: slug.to_string(),
+                title: format!("Title of {slug}"),
+                date: date.to_string(),
+                kind,
+                summary: format!("Summary of {slug}"),
+            },
+            data_through: Some("2026-12-17".to_string()),
+            planets: vec!["Kepler-22 b".to_string()],
+            sources: vec!["https://example.com/source".to_string()],
+            html: "<p>Article body</p>".to_string(),
+        }
+    }
+
+    fn news_state() -> ApiState {
+        let mut state = create_test_state();
+        state.news = Arc::new(vec![
+            news_article("digest", "2026-12-20", NewsKind::Weekly),
+            news_article("papers", "2026-12-19", NewsKind::Arxiv),
+        ]);
+        state
+    }
+
+    #[test]
+    fn news_list_filters_by_kind() {
+        let state = news_state();
+        for (path, digest, papers, empty) in [
+            ("/news", true, true, false),
+            ("/news?kind=weekly", true, false, false),
+            ("/news?kind=arxiv", false, true, false),
+            ("/news?kind=community", false, false, true),
+            ("/news?kind=unknown", true, true, false),
+        ] {
+            let (html, status) = render_news_page(path, state.clone());
+            assert_eq!(status, StatusCode::OK, "status for {path}");
+            assert_eq!(html.matches("<h1").count(), 1, "h1 for {path}");
+            let digest_title = ">Title of digest</h2>";
+            let papers_title = ">Title of papers</h2>";
+            assert_eq!(html.contains(digest_title), digest, "{path}");
+            assert_eq!(html.contains(papers_title), papers, "{path}");
+            assert_eq!(html.contains("No articles here yet"), empty, "{path}");
+            if digest && papers {
+                let (newer, older) = (
+                    html.find(digest_title).unwrap(),
+                    html.find(papers_title).unwrap(),
+                );
+                assert!(newer < older, "newest first for {path}");
+            }
+        }
+    }
+
+    #[test]
+    fn news_article_renders_body_links_and_locale_robots() {
+        let state = news_state();
+        for (path, noindex, planet_href) in [
+            ("/news/digest", false, "\"/exoplanets/Kepler-22%20b\""),
+            (
+                "/zh-CN/news/digest",
+                true,
+                "\"/zh-CN/exoplanets/Kepler-22%20b\"",
+            ),
+            ("/ja/news/digest", true, "\"/ja/exoplanets/Kepler-22%20b\""),
+        ] {
+            let (html, status) = render_news_page(path, state.clone());
+            assert_eq!(status, StatusCode::OK, "status for {path}");
+            assert_eq!(html.matches("<h1").count(), 1, "h1 for {path}");
+            assert!(html.contains("<p>Article body</p>"), "body for {path}");
+            assert!(html.contains(">Title of digest</h1>"), "title for {path}");
+            assert!(html.contains(planet_href), "planet link for {path}");
+            assert!(html.contains("https://example.com/source"), "{path}");
+            assert!(
+                html.contains("https://exodata.space/news/digest"),
+                "canonical for {path}"
+            );
+            assert_eq!(html.contains("content=\"noindex\""), noindex, "{path}");
+        }
+    }
+
+    #[test]
+    fn news_list_locale_routes_show_english_text_noindex_and_english_canonical() {
+        let state = news_state();
+        for (path, noindex) in
+            [("/news", false), ("/zh-CN/news", true), ("/ja/news", true)]
+        {
+            let (html, status) = render_news_page(path, state.clone());
+            assert_eq!(status, StatusCode::OK, "status for {path}");
+            assert_eq!(html.matches("<h1").count(), 1, "h1 for {path}");
+            assert!(html.contains(">Exoplanet news</h1>"), "{path}");
+            assert!(html.contains(">Title of digest</h2>"), "{path}");
+            assert!(
+                html.contains(
+                    "href=\"https://exodata.space/news\" rel=\"canonical\""
+                ),
+                "canonical for {path}"
+            );
+            assert_eq!(html.contains("content=\"noindex\""), noindex, "{path}");
+        }
+    }
+
+    #[test]
+    fn news_unknown_slug_returns_not_found() {
+        let (html, status) = render_news_page("/news/missing", news_state());
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert!(html.contains("Not Found"));
+    }
+
+    #[test]
+    fn news_list_includes_atom_feed_alternate_link() {
+        let state = news_state();
+        for (path, hint) in [("/news", true), ("/news/digest", false)] {
+            let (html, status) = render_news_page(path, state.clone());
+            assert_eq!(status, StatusCode::OK, "{path}");
+            assert!(html.contains("rel=\"alternate\""), "html: {html}");
+            assert!(
+                html.contains("type=\"application/atom+xml\""),
+                "html: {html}"
+            );
+            assert!(html.contains("href=\"/news/feed.xml\""), "html: {html}");
+            assert!(html.contains("title=\"Exodata news\""), "html: {html}");
+            assert!(html.contains("class=\"news-feed-button\""), "html: {html}");
+            assert!(html.contains("rel=\"external\""), "html: {html}");
+            assert!(html.contains("aria-hidden=\"true\""), "html: {html}");
+            assert!(html.contains(">RSS feed</span>"), "html: {html}");
+            assert_eq!(
+                html.contains("Follow new articles in any feed reader."),
+                hint,
+                "{path}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn news_feed_route_serves_atom_with_content_type() {
+        let app = create_test_app();
+        let request = Request::builder()
+            .uri("/news/feed.xml")
+            .body(Body::empty())
+            .unwrap();
+        let response = app.oneshot(request).await.unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers().get(header::CONTENT_TYPE).unwrap(),
+            "application/atom+xml; charset=utf-8"
+        );
+
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let xml = String::from_utf8(body.to_vec()).unwrap();
+        assert!(xml.contains("<feed xmlns=\"http://www.w3.org/2005/Atom\">"));
+        assert!(xml.contains("<title>Exodata news</title>"));
+        assert!(xml.contains("<id>https://example.com/news/feed.xml</id>"));
+        assert!(xml.contains(
+            "<link rel=\"self\" type=\"application/atom+xml\" href=\"https://example.com/news/feed.xml\"/>"
+        ));
+        assert!(xml.contains(
+            "<link rel=\"alternate\" type=\"text/html\" href=\"https://example.com/news\"/>"
+        ));
+        assert!(xml.contains("<author>"));
+        assert!(xml.contains("<updated>1970-01-01T00:00:00Z</updated>"));
+        assert!(!xml.contains("<entry>"));
+    }
+
+    #[test]
+    fn news_feed_orders_entries_and_escapes_values() {
+        let mut first = news_article("digest", "2026-12-20", NewsKind::Weekly);
+        first.summary.title = "A & B < C".to_string();
+        first.summary.summary = "x < y & z".to_string();
+        let second = news_article("papers", "2026-12-19", NewsKind::Arxiv);
+        let xml = build_atom_feed("https://example.com", &[first, second]);
+
+        assert!(xml.contains("<title>A &amp; B &lt; C</title>"));
+        assert!(!xml.contains("A & B"));
+        assert!(xml.contains("<summary>x &lt; y &amp; z</summary>"));
+        assert!(xml.contains("<updated>2026-12-20T00:00:00Z</updated>"));
+        assert!(xml.contains("<published>2026-12-20T00:00:00Z</published>"));
+        assert!(xml.contains("<id>https://example.com/news/digest</id>"));
+        assert!(xml.contains(
+            "<link rel=\"alternate\" type=\"text/html\" href=\"https://example.com/news/digest\"/>"
+        ));
+        let digest = xml
+            .find("<id>https://example.com/news/digest</id>")
+            .unwrap();
+        let papers = xml
+            .find("<id>https://example.com/news/papers</id>")
+            .unwrap();
+        assert!(digest < papers, "newest first: {xml}");
+    }
+
+    #[test]
+    fn news_sitemap_entries_use_article_dates() {
+        let state = news_state();
+        let sitemaps = build_sitemaps(
+            "https://example.com",
+            &state.stellarhosts_df,
+            &state.exoplanets_df,
+            &state.news,
+        )
+        .unwrap();
+        for (path, date) in [
+            ("/news", "2026-12-20"),
+            ("/news/digest", "2026-12-20"),
+            ("/news/papers", "2026-12-19"),
+        ] {
+            assert!(sitemaps.static_pages.contains(&format!(
+                "<loc>https://example.com{path}</loc>\n    <lastmod>{date}</lastmod>"
+            )));
+        }
     }
 
     #[test]
@@ -1761,5 +2060,72 @@ mod tests {
         assert!(html.contains("href=\"/learn/stars/a\""), "html: {html}");
         assert!(html.contains("href=\"/learn/stars/m\""), "html: {html}");
         assert!(html.contains("star-swatch"), "html: {html}");
+    }
+
+    #[test]
+    fn shell_links_stylesheet_exactly_once() {
+        use leptos::config::LeptosOptions;
+
+        std::thread::Builder::new()
+            .stack_size(16 * 1024 * 1024)
+            .spawn(move || {
+                let runtime = tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()
+                    .expect("test runtime");
+                runtime.block_on(async move {
+                    tokio::task::LocalSet::new()
+                        .run_until(async move {
+                            init_ssr_executor();
+                            let options = LeptosOptions::builder()
+                                .output_name("exodata")
+                                .build();
+                            let handler =
+                                leptos_axum::render_app_async_with_context(
+                                    || {
+                                        leptos::prelude::provide_context(
+                                            crate::metadata::AppMetadata::default(
+                                            ),
+                                        );
+                                    },
+                                    move || {
+                                        crate::app::shell(
+                                            options.clone(),
+                                            None,
+                                            "{}".to_string(),
+                                        )
+                                    },
+                                );
+                            let response = handler(
+                                Request::builder()
+                                    .uri("/__missing__")
+                                    .body(Body::empty())
+                                    .unwrap(),
+                            )
+                            .await;
+                            let body = axum::body::to_bytes(
+                                response.into_body(),
+                                usize::MAX,
+                            )
+                            .await
+                            .unwrap();
+                            let html = String::from_utf8(body.to_vec()).unwrap();
+                            assert_eq!(
+                                html.matches("href=\"/pkg/exodata.css\"").count(),
+                                1,
+                                "html: {html}"
+                            );
+                            assert_eq!(
+                                html.matches("id=\"leptos\"").count(),
+                                1,
+                                "html: {html}"
+                            );
+                        })
+                        .await
+                })
+            })
+            .expect("render thread")
+            .join()
+            .expect("render thread panicked");
     }
 }

@@ -1,10 +1,10 @@
 # Current Task Context
 
-**v0.5:** `pz6p`, `b3qo`, `itiy`, `6nu2` done (uncommitted). **v0.5 batch:** `rmb7`, `hemp`, `mtxz`, `yqrf` done (uncommitted). `lhge`, `zmrd`, `vnhv` done. **v0.5.0 is live** (commit `2d87453`, Rust 1.100.1 Nix build, 8 MiB tokio worker stacks after a detail-page SSR stack overflow; `nix-rollback` fixed). Tag `v0.5.1` on `2d87453` pending. The agent may not run Playwright e2e here; the operator runs it. `htrx` is still a draft. Then `px65` (guided v0.5 deploy, code first, `DEPLOY.md` check; depends on both), which also covers 0017 step 8's DEPLOY.md part. Draft `pwot` awaits approval. Worktree `../exodata-wt-itiy` is merged and can be removed.
+**v0.5.1 release preparation on `dev`**: news section with Atom feed, hashed `/pkg` assets, `exodata dev arxiv`, four weekly digests, refreshed `data/`. **v0.5.0 is live** (`2d87453`). Playwright e2e requires operator approval ([testing.md](testing.md)).
 
-Current focus: [0017-hostinger-nixos-deployment](tasks/0017-hostinger-nixos-deployment.md) (draft), steps 7–8. Decisions recorded in its steps 2–7.
+Deployment follow-up: `px65` (guided deploy and DEPLOY.md review), `htrx` (agent data downloads) and `pwot` (browser toolkit) remain open. The merged worktree `../exodata-wt-itiy` awaits operator cleanup.
 
-## catchup
+## Deployment status
 
 - Live on the NixOS VPS (`ssh exodata-vps`): Ferron + LE certificates behind the Cloudflare proxy (Full strict). MCP is at `mcp.exodata.space` (`/mcp` returns 308). DO is still up.
 - CI `nixos.yml` runs on `v*` tags or by hand and pushes to Cachix; it never deploys. Deploy: `just nix-deploy <rev>`. Data: `just nix-upload-data` / `nix-upload-descriptions`. Secrets: `just nix-push-secrets`.
@@ -13,18 +13,27 @@ Current focus: [0017-hostinger-nixos-deployment](tasks/0017-hostinger-nixos-depl
 
 ## Hashed `/pkg` caching (#36, #87)
 
-- `6p5k` (prewarm) is done. Hashing was dropped there: cargo-leptos 0.3.6 keeps the `__wasm_split.<hash>.js` name across builds, so a warm browser runs the old main JS against the new wasm and lazy routes break. Fixed upstream in cargo-leptos 0.3.13 (#658, #690).
-- Done, not committed: `cargo update` (wasm-bindgen 0.2.130), `.cargo/audit.toml` ignores RUSTSEC-2026-0545 and -0548 (zip 3, build-only via utoipa-swagger-ui 9), and `infrastructure/nix/packages/exodata.nix` with wasm-bindgen-cli 0.2.130 and its own cargo-leptos 0.3.13. Local cargo-leptos is 0.3.13. Rust checks, e2e (9/9) and audit pass. The Nix package is first built by CI `nixos.yml`; never build it locally.
-- Next: rerun `nix flake check` (evaluation only), then turn hashing back on:
-  - Nix package: `LEPTOS_HASH_FILES = "true"` and install `target/release/hash.txt` to `$out/bin`; the Nix module gets the same flag at runtime.
-  - `src/app.rs`: `HashedStylesheet id="leptos"` in `shell` instead of `Stylesheet`.
-  - `immutable_pkg_middleware` in `handlers.rs`, layered in `main.rs` only when `hash_files` is on, plus its test.
-  - `specs/web-backend.md`: the Static assets paragraph.
-- Verify by repeating the check that failed: hashed release build A, then build B with a different `BUILD_TIMESTAMP`, both opened in one persistent Playwright profile. B must get a new loader name, client navigation to `/exoplanets` must work, and the console must show no errors. The setup scripts were in the session scratchpad, which may have been cleared.
+- `467c` awaits the release and live checks. Local e2e passed 9/9. Nix builds in CI. Check the affected browser without clearing its cache and confirm hashed `/pkg` responses are `immutable`.
+- **Local trap:** never rebuild into a site folder that a running server is serving; the files then come from two builds. Preview builds use `CARGO_TARGET_DIR=$PWD/target/467c LEPTOS_SITE_ROOT=target/467c/site`.
 - Later, optional: utoipa 6 / utoipa-swagger-ui 10 would remove the zip audit ignores.
+
+## Weekly news
+
+- Rhythm and file rules: [news.md](news.md), "Weekly Series". Workers draft and research; the orchestrator checks claims against the sources; the operator approves every text.
+- **Digests** for November 22 and December 6, 13 and 20 are approved and in `content/news/` (`losf`, `ju4w`). Local data contains 6,488 planets through December 17 and all 35 referenced planets.
+- **Paper list** `content/news/drafts/arxiv-2026-12-23.md` (`yzcb`): nine papers picked by the operator; the text is not approved yet. On Tuesday, December 22 or later, run `exodata dev arxiv --from 2026-12-14 --to 2026-12-20` again, offer up to three papers submitted December 18-20, then publish on Wednesday.
+- **Lessons for the skill (`mlwn`):** check the DOI, because an old journal paper can be new on arXiv; "preprint" only for papers not yet accepted; read the whole week's list, not search hits; `TOI` planets can have older candidate rows that hide them from a "new planets" query.
+
+## Open decisions
+
+- **Homepage `null` date (`eaw5`):** small fix, not approved and not in v0.5.1.
+- **Where to start (`gabv`):** the outline and video list in `tmp/where-to-start-proposal.md` await approval.
+- **About page (`6b7i`):** needs the contacts to show.
+- **Multi-language content:** `/learn/start` (`gabv`) ships English first. Still to figure out: how long-form content (learn pages, videos, news) gets `zh-CN` and `ja` versions, who translates it, and when those pages become indexable. See [localization.md](localization.md).
 
 ## Next
 
-1. User: PR `dev` → `main`, merge; then `git tag vX.Y.Z && git push origin vX.Y.Z` to confirm the tag-triggered build.
-2. Grafana: the dashboard in `tmp/exodata-vps-dashboard.json` (v2 format, default data sources) has empty Ferron panels. Check the data source and the `{unit="ferron.service"}` lines. Add alerts and uptime checks.
-3. Step 8: DEPLOY.md, handoff, and the DO shutdown decision.
+1. Commit and merge `dev` → `main`. Tag the merged commit `v0.5.1`, push the tag and wait for the Nix build. Deploy the tagged revision, upload data, then news. See [DEPLOY.md](../DEPLOY.md).
+2. After the deploy, complete live checks for `467c`, `losf` and `ju4w`. Reconcile `3ti5` (arXiv CLI) through specdev; its implementation and recorded acceptance checks are complete.
+3. Grafana: the dashboard in `tmp/exodata-vps-dashboard.json` (v2 format, default data sources) has empty Ferron panels. Check the data source and the `{unit="ferron.service"}` lines. Add alerts and uptime checks.
+4. Deployment handoff, DEPLOY.md review and the DigitalOcean shutdown decision.

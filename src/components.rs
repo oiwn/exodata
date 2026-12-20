@@ -13,6 +13,7 @@ pub mod insights;
 pub mod learn;
 pub mod loading_overlay;
 pub mod navbar;
+pub mod news;
 pub mod overview;
 pub mod stellarhost_detail;
 pub mod stellarhosts_table;

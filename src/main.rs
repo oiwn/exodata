@@ -160,6 +160,12 @@ async fn start_server() {
         host_descriptions.len(),
         content_dir
     );
+    let news_dir = std::env::var("EXO_NEWS_DIR")
+        .ok()
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| "content/news".to_string());
+    let news = Arc::new(server::data::news::load_news(Path::new(&news_dir)));
+    tracing::info!("Loaded {} news articles from {}", news.len(), news_dir);
     let site_url = Arc::new(
         std::env::var("SITE_URL")
             .ok()
@@ -171,9 +177,12 @@ async fn start_server() {
             site_url.as_str(),
             &stellarhosts_df,
             &exoplanets_df,
+            &news,
         )
         .unwrap_or_else(|e| panic!("Failed to build sitemaps: {}", e)),
     );
+    let atom_feed_xml =
+        Arc::new(server::handlers::build_atom_feed(site_url.as_str(), &news));
 
     let api_state = ApiState {
         site_url,
@@ -186,6 +195,7 @@ async fn start_server() {
                 .map(|(filename, xml)| (filename.clone(), Arc::new(xml.clone())))
                 .collect(),
         ),
+        atom_feed_xml,
         stellarhosts_df,
         exoplanets_df,
         stellarhosts_metadata,
@@ -196,6 +206,7 @@ async fn start_server() {
         host_detail_cache,
         insight_cache,
         host_descriptions,
+        news,
     };
 
     // Prewarm default table cache entries before serving any requests.
@@ -242,6 +253,7 @@ async fn start_server() {
     .expect("Failed to load Leptos configuration");
     let leptos_options = conf.leptos_options;
     let addr = leptos_options.site_addr;
+    let hash_files = leptos_options.hash_files;
     let routes = generate_route_list(App);
 
     // Create a shared context provider closure for both SSR and server functions
@@ -273,6 +285,10 @@ async fn start_server() {
                 }
             },
         )
+        .route_service(
+            &leptos_axum::site_pkg_dir_service_route_path(&leptos_options),
+            leptos_axum::site_pkg_dir_service(&leptos_options),
+        )
         .fallback(leptos_axum::file_and_error_handler({
             let ga_measurement_id = ga_measurement_id.clone();
             let metadata_json = metadata_json.clone();
@@ -288,6 +304,10 @@ async fn start_server() {
         .merge(server::swagger_ui()) // Swagger UI at /swagger-ui
         .nest_service("/mcp", server::mcp::mcp_routes(api_state.clone())) // MCP Streamable HTTP
         .nest_service("/rest", server::api_routes(api_state.clone())) // REST API at /rest/*
+        .layer(axum::middleware::from_fn_with_state(
+            hash_files,
+            server::cache_headers::pkg_cache_control,
+        ))
         .layer(axum::middleware::from_fn_with_state(
             api_state,
             server::handlers::detail_export_middleware,

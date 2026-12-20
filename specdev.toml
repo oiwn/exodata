@@ -4,8 +4,6 @@
 # Sections every task file must have; `task new` creates them.
 required_sections = ["Plan", "Acceptance"]
 optional_sections = ["Summary", "Manual checks", "Context", "Findings", "Review", "Spec updates"]
-# Project-specific optional frontmatter fields.
-extra_fields = []
 
 [pipeline]
 # Entries into the `fix` stage before a task is blocked.
@@ -27,11 +25,6 @@ forbid_tables = false
 
 # Per file kind. Keys: max_lines, max_words, max_plan_steps, max_scope.
 # Omitted keys keep these defaults; 0 turns a limit off.
-[quality.task]
-max_lines = 150
-max_plan_steps = 8
-max_scope = 6
-
 [quality.ctx]
 max_lines = 120
 

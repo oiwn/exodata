@@ -11,6 +11,7 @@ use crate::components::{
         LearnStarLazy, LearnStarsLazy, LearnWorldsLazy,
     },
     navbar::Navbar,
+    news::{NewsArticleLazy, NewsLazy},
     overview::OverviewLazy,
     stellarhost_detail::StellarHostDetailLazy,
     stellarhosts_table::StellarHostsTableLazy,
@@ -55,6 +56,7 @@ pub fn shell(
                 <script>"document.documentElement.classList.add('pre-hydration')"</script>
                 <AutoReload options=options.clone() />
                 <HydrationScripts options=options.clone() />
+                <HashedStylesheet id="leptos" options=options.clone() />
                 {ga_measurement_id.map(|id| view! { <GoogleAnalytics measurement_id=id /> })}
                 <MetaTags/>
             </head>
@@ -72,10 +74,6 @@ pub fn App() -> impl IntoView {
     let (is_routing, set_is_routing) = signal(false);
 
     view! {
-        // injects a stylesheet into the document <head>
-        // id=leptos means cargo-leptos will hot-reload this stylesheet
-        <Stylesheet id="leptos" href="/pkg/exodata.css"/>
-
         <Title text=SITE_NAME/>
 
         <I18nContextProvider enable_cookie=false set_lang_attr_on_html=true>
@@ -120,6 +118,8 @@ pub fn App() -> impl IntoView {
                 <Route path=path!("/learn/stars/:slug") view={Lazy::<LearnStarLazy>::new()} ssr=SsrMode::Async/>
                 <Route path=path!("/learn/glossary") view={Lazy::<LearnGlossaryLazy>::new()} ssr=SsrMode::Async/>
                 <Route path=path!("/learn/worlds") view={Lazy::<LearnWorldsLazy>::new()} ssr=SsrMode::Async/>
+                <Route path=StaticSegment("news") view={Lazy::<NewsLazy>::new()} ssr=SsrMode::Async/>
+                <Route path=path!("/news/:slug") view={Lazy::<NewsArticleLazy>::new()} ssr=SsrMode::Async/>
                 <Route path=StaticSegment("about") view={Lazy::<AboutLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=StaticSegment("zh-CN") view={Lazy::<OverviewLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/zh-CN/stellarhosts") view={Lazy::<StellarHostsTableLazy>::new()} ssr=SsrMode::Async/>
@@ -137,6 +137,8 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/zh-CN/learn/stars/:slug") view={Lazy::<LearnStarLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/zh-CN/learn/glossary") view={Lazy::<LearnGlossaryLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/zh-CN/learn/worlds") view={Lazy::<LearnWorldsLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/zh-CN/news") view={Lazy::<NewsLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/zh-CN/news/:slug") view={Lazy::<NewsArticleLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/zh-CN/about") view={Lazy::<AboutLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=StaticSegment("ja") view={Lazy::<OverviewLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/ja/stellarhosts") view={Lazy::<StellarHostsTableLazy>::new()} ssr=SsrMode::Async/>
@@ -154,6 +156,8 @@ pub fn App() -> impl IntoView {
                     <Route path=path!("/ja/learn/stars/:slug") view={Lazy::<LearnStarLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/ja/learn/glossary") view={Lazy::<LearnGlossaryLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/ja/learn/worlds") view={Lazy::<LearnWorldsLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/ja/news") view={Lazy::<NewsLazy>::new()} ssr=SsrMode::Async/>
+                    <Route path=path!("/ja/news/:slug") view={Lazy::<NewsArticleLazy>::new()} ssr=SsrMode::Async/>
                     <Route path=path!("/ja/about") view={Lazy::<AboutLazy>::new()} ssr=SsrMode::Async/>
                     </Routes>
                 </main>

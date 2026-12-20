@@ -18,6 +18,7 @@ pub fn Navbar() -> impl IntoView {
     let is_stellarhosts = move || current_path().starts_with("/stellarhosts");
     let is_exoplanets = move || current_path().starts_with("/exoplanets");
     let is_insights = move || current_path().starts_with("/insights");
+    let is_news = move || current_path().starts_with("/news");
     let is_docs = move || {
         current_path().starts_with("/docs")
             || current_path().starts_with("/about")
@@ -90,6 +91,19 @@ pub fn Navbar() -> impl IntoView {
                             }
                         >
                             {t!(i18n, nav.insights)}
+                        </A>
+
+                        <A
+                            href=move || localized_path("/news", current_locale())
+                            attr:class=move || {
+                                if is_news() {
+                                    active_class
+                                } else {
+                                    link_class
+                                }
+                            }
+                        >
+                            {t!(i18n, nav.news)}
                         </A>
 
                         <A
@@ -208,6 +222,14 @@ pub fn Navbar() -> impl IntoView {
                             }
                         >
                             {t!(i18n, nav.insights)}
+                        </A>
+                        <A
+                            href=move || localized_path("/news", current_locale())
+                            attr:class=move || {
+                                if is_news() { mobile_active_class } else { mobile_link_class }
+                            }
+                        >
+                            {t!(i18n, nav.news)}
                         </A>
                         <A
                             href=move || localized_path("/docs", current_locale())

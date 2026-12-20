@@ -1,6 +1,6 @@
 # Infrastructure Direction
 
-General direction and durable deployment decisions. The concrete implementation plan, prerequisites, and acceptance checks live in [0017-hostinger-nixos-deployment](tasks/0017-hostinger-nixos-deployment.md). Current production setup is documented in [DEPLOY.md](../DEPLOY.md) and remains in place until its replacement is verified.
+General direction and durable deployment decisions. The current production setup, prerequisites and deployment commands are documented in [DEPLOY.md](../DEPLOY.md); its implementation lives in `infrastructure/nix/`.
 
 ## Constraints
 
@@ -27,6 +27,7 @@ General direction and durable deployment decisions. The concrete implementation 
 - Build time: the current Docker build takes ~19.5 min (run 37801874769, 2026-10-08) because the single `COPY src` + `cargo leptos build` layer recompiles all dependencies on every source change. Goal: cached dependencies, so a typical release only rebuilds workspace crates. Record before/after timings.
 - Optional: faster linker (mold) per issue #157.
 - Package the `exodata-web` server binary and complete split WASM output. Preserve version-change and manual CI triggers; release artifacts identify the source revision.
+- Build with `LEPTOS_HASH_FILES=true`, which gives JS, WASM and CSS content-hashed names and writes `hash.txt`. Install it next to the renamed binary (`$out/bin/hash.txt`), where Leptos reads it from the running executable's directory; set the same variable in the service environment. The build fails if `hash.txt` is missing.
 - Removes dockerd/containerd memory, GHCR login, and buildx caching.
 
 ## 2. Declarative NixOS Host and systemd Service — revised 2026-11-07
@@ -41,7 +42,8 @@ General direction and durable deployment decisions. The concrete implementation 
 
 ## 3. Ferron Instead of nginx + certbot; MCP Subdomain — direction chosen
 
-- `exodata.space`: proxy to `127.0.0.1:3000`; serve `/data/` from `data_path`; `/pkg/` no-cache; compression including `application/wasm`.
+- `exodata.space`: proxy to `127.0.0.1:3000`; serve `/data/` from `/var/lib/exodata/data`; compression including `application/wasm`.
+- Caching: `/pkg` is a location sibling of `/` that proxies with the path intact and does not replace `Cache-Control`, so the app's header passes through: `public, max-age=31536000, immutable` for successful hashed JS/WASM/CSS responses, `no-cache` for all other `/pkg` responses (including unhashed files and `snippets/`). All non-`/pkg` responses keep `header_replace "Cache-Control" "no-cache"`.
 - `mcp.exodata.space`: same app process; proxy maps `/` to the app's `/mcp`.
 - Open: keep or redirect `exodata.space/mcp`.
 - Spike checklist (issue #43): wasm compression, unbuffered MCP streaming with long read timeout, automatic HTTPS for two hostnames, systemd operation, behavior while the app is starting (Parquet load + cache prewarm).

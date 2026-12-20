@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom">
+  <title>ArXiv Query: search_query=cat:astro-ph.EP AND submittedDate:[202612140000 TO 202612202359]</title>
+  <id>http://arxiv.org/api/test-feed</id>
+  <updated>2026-12-20T23:59:59Z</updated>
+  <opensearch:totalResults>3</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <opensearch:itemsPerPage>3</opensearch:itemsPerPage>
+  <entry>
+    <id>http://arxiv.org/abs/2612.10001v1</id>
+    <updated>2026-12-14T18:00:00Z</updated>
+    <published>2026-12-14T18:00:00Z</published>
+    <title>First
+      paper on &amp; exoplanets</title>
+    <summary>Line one
+      line two   with spaces.</summary>
+    <author>
+      <name>Ada Lovelace</name>
+    </author>
+    <author>
+      <name>Grace Hopper</name>
+    </author>
+    <arxiv:primary_category term="astro-ph.EP" scheme="http://arxiv.org/schemas/atom" />
+    <category term="astro-ph.EP" scheme="http://arxiv.org/schemas/atom" />
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.10002v2</id>
+    <updated>2026-12-16T18:00:00Z</updated>
+    <published>2026-12-16T18:00:00Z</published>
+    <title>Cross-listed paper</title>
+    <summary>Abstract of the cross-listed paper.</summary>
+    <author>
+      <name>Katherine Johnson</name>
+    </author>
+    <arxiv:comment>12 pages, 4 figures</arxiv:comment>
+    <arxiv:doi>10.1000/example.2</arxiv:doi>
+    <arxiv:primary_category term="astro-ph.SR" scheme="http://arxiv.org/schemas/atom" />
+    <category term="astro-ph.SR" scheme="http://arxiv.org/schemas/atom" />
+    <category term="astro-ph.EP" scheme="http://arxiv.org/schemas/atom" />
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2612.10003v1</id>
+    <updated>2026-12-19T18:00:00Z</updated>
+    <published>2026-12-19T18:00:00Z</published>
+    <title>Third paper</title>
+    <summary>Third abstract.</summary>
+    <author>
+      <name>Margaret Hamilton</name>
+    </author>
+    <arxiv:primary_category term="astro-ph.EP" scheme="http://arxiv.org/schemas/atom" />
+    <category term="astro-ph.EP" scheme="http://arxiv.org/schemas/atom" />
+  </entry>
+</feed>

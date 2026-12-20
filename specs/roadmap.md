@@ -10,7 +10,7 @@ Committed follow-up work. Selected work is tracked in [ctx.md](ctx.md); uncommit
 
 ## Infrastructure Direction
 
-- [x] Production runs on the prepaid Hostinger NixOS VPS: implementation in [task 0017](tasks/0017-hostinger-nixos-deployment.md), general direction in [infrastructure.md](infrastructure.md). Docker, Ansible, and OpenTofu were removed; removal of the retired droplet and leftover local state is handled by the maintainer. This supersedes the Ubuntu tarball/Ansible direction and the nginx part of the #43 issue-review item.
+- [x] Production runs on the prepaid Hostinger NixOS VPS. See [infrastructure.md](infrastructure.md) and [DEPLOY.md](../DEPLOY.md). Docker, Ansible, and OpenTofu were removed; removal of the retired droplet and leftover local state is handled by the maintainer. This supersedes the Ubuntu tarball/Ansible direction and the nginx part of the #43 issue-review item.
 
 ## Update tailwind
 

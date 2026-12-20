@@ -10,6 +10,9 @@ pub mod data;
 pub mod cache;
 
 #[cfg(feature = "ssr")]
+pub mod cache_headers;
+
+#[cfg(feature = "ssr")]
 pub mod handlers;
 
 #[cfg(feature = "ssr")]
