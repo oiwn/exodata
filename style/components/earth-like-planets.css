@@ -1,0 +1,358 @@
+/* Earth-like planets around Sun-like stars insight. */
+
+.earth-like-panel {
+  @apply space-y-6 rounded-[1.5rem] border p-5 shadow-lg md:p-7;
+  border-color: var(--color-border);
+  background: color-mix(in srgb, var(--color-surface-raised) 78%, transparent);
+  box-shadow: 0 24px 60px -36px color-mix(in srgb, var(--color-surface) 90%, transparent);
+}
+
+.earth-like-panel--loading {
+  @apply flex min-h-[18rem] items-center justify-center;
+}
+
+.earth-like-panel--error {
+  border-color: color-mix(in srgb, var(--color-star-m) 55%, transparent);
+  background: color-mix(in srgb, var(--color-star-m) 10%, var(--color-surface));
+}
+
+.earth-like-panel__header {
+  @apply flex flex-wrap items-end justify-between gap-3;
+}
+
+.earth-like-panel__eyebrow {
+  @apply text-xs font-semibold uppercase tracking-[0.16em];
+  color: var(--color-accent-soft);
+}
+
+.earth-like-panel__title {
+  @apply mt-1 text-2xl font-semibold tracking-tight md:text-3xl;
+  color: var(--color-text);
+}
+
+.earth-like-panel__snapshot {
+  @apply text-sm;
+  color: var(--color-text-soft);
+}
+
+.earth-like-panel__loading-label {
+  @apply text-sm uppercase tracking-[0.18em];
+  color: var(--color-text-soft);
+}
+
+.earth-like-panel__error-title {
+  @apply text-lg font-semibold;
+  color: var(--color-star-m);
+}
+
+.earth-like-panel__error-message {
+  @apply mt-2 text-sm;
+  color: var(--color-text-soft);
+}
+
+.earth-like-stats {
+  @apply grid grid-cols-2 gap-3 lg:grid-cols-4;
+}
+
+.earth-like-stat {
+  @apply rounded-xl border p-4;
+  border-color: color-mix(in srgb, var(--color-border) 75%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 45%, transparent);
+}
+
+.earth-like-stat dt {
+  @apply text-xs font-medium uppercase tracking-[0.12em];
+  color: var(--color-text-soft);
+}
+
+.earth-like-stat dd {
+  @apply mt-2 font-mono text-lg font-semibold tabular-nums;
+  color: var(--color-text);
+}
+
+.earth-like-stat__detail {
+  @apply mt-1 text-xs;
+  color: var(--color-text-soft);
+}
+
+.earth-like-filter {
+  @apply inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium no-underline transition-colors;
+  border-color: color-mix(in srgb, var(--color-border-strong) 75%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 45%, transparent);
+  color: var(--color-text-soft);
+}
+
+.earth-like-filter:hover {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.earth-like-filter:focus-visible {
+  outline: 2px solid var(--color-accent-soft);
+  outline-offset: 2px;
+}
+
+.scatter-chart__heading {
+  @apply flex flex-wrap items-baseline justify-between gap-2;
+}
+
+.scatter-chart__title {
+  @apply text-lg font-semibold;
+  color: var(--color-text);
+}
+
+.scatter-chart {
+  @apply rounded-2xl border p-2 sm:p-4;
+  border-color: color-mix(in srgb, var(--color-border) 75%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 45%, transparent);
+}
+
+.scatter-chart__empty {
+  @apply px-4 py-12 text-center text-sm;
+  color: var(--color-text-soft);
+}
+
+.scatter-chart__note {
+  @apply text-sm leading-6;
+  color: var(--color-text-soft);
+}
+
+.scatter-chart__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--color-text-soft);
+}
+
+.scatter-chart__grid {
+  stroke: var(--color-border-strong);
+  stroke-opacity: 0.35;
+  stroke-width: 1;
+}
+
+.scatter-chart__axis {
+  stroke: var(--color-border-strong);
+  stroke-width: 1.25;
+}
+
+.scatter-chart__band-label {
+  fill: var(--color-accent-soft);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.scatter-chart__zone--earth {
+  fill: color-mix(in srgb, var(--color-positive) 8%, transparent);
+}
+
+.scatter-chart__tick {
+  fill: var(--color-text-soft);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.scatter-chart__axis-label {
+  fill: var(--color-text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+
+.scatter-chart__earth circle {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 2;
+}
+
+.scatter-chart__earth .scatter-chart__earth-dot {
+  fill: var(--color-text);
+  stroke: none;
+}
+
+.scatter-chart__dot {
+  opacity: 0.75;
+}
+
+.scatter-chart__dot:hover {
+  opacity: 1;
+  stroke: var(--color-text);
+  stroke-width: 1.5;
+}
+
+.scatter-chart__dot--earth {
+  fill: var(--color-positive);
+}
+
+.scatter-chart__band {
+  fill: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  stroke: var(--color-accent-soft);
+  stroke-dasharray: 4 4;
+  pointer-events: none;
+}
+
+.scatter-chart__earth-label {
+  fill: var(--color-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.scatter-chart__band-note,
+.scatter-chart__lane-note {
+  fill: var(--color-text-soft);
+  font-size: 11px;
+  font-style: italic;
+}
+
+.scatter-chart__curve {
+  fill: none;
+  stroke: var(--color-accent-soft);
+  stroke-dasharray: 5 4;
+  stroke-width: 1.5;
+}
+
+.scatter-chart__callout {
+  stroke: var(--color-text-soft);
+  stroke-width: 1;
+}
+
+.scatter-chart__callout-label {
+  fill: var(--color-text);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.earth-like-criteria {
+  @apply grid gap-3 md:grid-cols-2 xl:grid-cols-4;
+}
+
+.earth-like-criterion {
+  @apply rounded-xl border p-4;
+  border-color: color-mix(in srgb, var(--color-border) 75%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 45%, transparent);
+}
+
+.earth-like-criterion__step {
+  @apply font-mono text-xs font-semibold;
+  color: var(--color-accent-soft);
+}
+
+.earth-like-criterion__title {
+  @apply mt-2 text-base font-semibold;
+  color: var(--color-text);
+}
+
+.earth-like-criterion__text {
+  @apply mt-2 text-sm leading-6;
+  color: var(--color-text-soft);
+}
+
+.earth-like-disclosure {
+  @apply rounded-xl border;
+  border-color: color-mix(in srgb, var(--color-border) 75%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 40%, transparent);
+}
+
+.earth-like-disclosure summary {
+  @apply cursor-pointer px-4 py-3 text-sm font-semibold;
+  color: var(--color-text);
+}
+
+.earth-like-disclosure summary:focus-visible {
+  outline: 2px solid var(--color-accent-soft);
+  outline-offset: -2px;
+  border-radius: 0.75rem;
+}
+
+.earth-like-disclosure[open] summary {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.earth-like-disclosure__body {
+  @apply space-y-5 px-4 py-5;
+}
+
+.earth-like-disclosure__text {
+  @apply text-sm leading-6;
+  color: var(--color-text-soft);
+}
+
+
+.earth-like-steps {
+  @apply mt-3 grid list-none gap-3 p-0;
+}
+
+.earth-like-step__header {
+  @apply flex items-baseline justify-between gap-3 text-xs;
+  color: var(--color-text-soft);
+}
+
+.earth-like-step__count {
+  @apply font-mono tabular-nums;
+  color: var(--color-text);
+}
+
+.earth-like-step__track {
+  @apply mt-1.5 h-1.5 overflow-hidden rounded-full;
+  background: color-mix(in srgb, var(--color-border) 45%, var(--color-surface));
+}
+
+.earth-like-step__bar {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-accent);
+}
+
+.earth-like-sql {
+  @apply mt-3 overflow-x-auto rounded-xl border p-4 font-mono text-xs leading-6;
+  border-color: var(--color-border);
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  color: var(--color-text-soft);
+}
+
+.earth-like-results {
+  @apply mt-2;
+}
+
+.earth-like-results .catalog-table thead th.catalog-table-heading,
+.earth-like-results .catalog-table tbody td {
+  padding: 0.4rem 0.6rem;
+}
+
+.earth-like-results .catalog-table tbody td {
+  font-size: 0.8125rem;
+}
+
+.earth-like-pager {
+  @apply mt-3 flex flex-wrap items-center justify-between gap-3 text-sm;
+  color: var(--color-text-soft);
+}
+
+.earth-like-pager__buttons {
+  @apply flex items-center gap-3;
+}
+
+.earth-like-pager .earth-like-filter:disabled {
+  @apply cursor-not-allowed opacity-40;
+}
+
+/* Phones: the 720-unit chart shrinks to about half, so enlarge its text and
+   drop the long labels (the stat tiles name those planets). */
+@media (max-width: 639px) {
+  .scatter-chart__tick,
+  .scatter-chart__earth-label,
+  .scatter-chart__axis-label {
+    font-size: 17px;
+  }
+
+  .scatter-chart__band-label,
+  .scatter-chart__band-note {
+    font-size: 16px;
+  }
+
+  .scatter-chart__callout-label,
+  .scatter-chart__lane-note {
+    display: none;
+  }
+}

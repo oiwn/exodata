@@ -41,6 +41,8 @@ This file defines agent workflow and points to project specifications. Implement
   perform authorized NASA conversion/refresh workflows using Justfile recipes.
 - [prose-generation](.agents/skills/prose-generation/SKILL.md) — prepare stellar-host
   prose inputs and conduct bounded, evidence-based generation experiments.
+- [weekly-news](.agents/skills/weekly-news/SKILL.md) — verify Sunday catalog
+  additions and draft the weekly digest for operator approval.
 
 Read the relevant skill when performing these tasks. Technical contracts stay
 in `specs/`; deployment details stay in `DEPLOY.md`. Add future project skills
@@ -52,7 +54,7 @@ generated public catalog-skill installations remain local and ignored.
 2. **Confidence Threshold:** If below ~70% confidence about a request or outcome, stop and ask for clarification.
 3. **Response Style Preference:** Prefer single-view answers; if possible, keep responses short enough to fit on one page.
 4. **Fixtures Are Not Source of Truth:** Treat test fixtures as stable sample material for testing only. Do not infer or enforce behavior from exact fixture numbers when those numbers only reflect a sampled snapshot of the live dataset.
-5. **User-Managed Commits:** Do not stage or commit changes. The user handles Git staging and commits unless they explicitly ask the agent to perform a specific Git action.
+5. **User-Managed Commits:** Do not stage or commit changes. The user handles Git staging and commits unless they explicitly ask the agent to perform a specific Git action. Commit messages the agent proposes describe the change itself and never include specdev task ids.
 6. **User-Run Destructive Actions:** The user prefers to run commits and destructive actions (deleting files or folders, removing git worktrees, `rm -rf`, resets, force operations, deploys, rollbacks) themselves. Give the exact command instead of running it.
 7. **No Infrastructure Internals:** Never write server IP addresses, origin hostnames, private ports, credentials, or similar infrastructure internals into tracked files (specs, docs, AGENTS.md, code comments). Refer to hosts by SSH alias (for example `exodata-vps`) or public domain instead.
 8. **Orchestrator Delegates:** When worker agents are available, the orchestrator always hands work to them instead of doing it itself. Check for workers before starting a task. The orchestrator writes the briefs, reviews the results, and brings decisions to the user.

@@ -14,6 +14,7 @@ use crate::server::handlers::ApiState;
 use polars::prelude::{AnyValue, Column, DataFrame};
 
 pub mod details;
+pub mod earth_like_planets;
 pub mod insights;
 pub mod news;
 pub mod tables;

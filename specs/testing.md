@@ -25,6 +25,8 @@ Dependency auditing runs in [deps-audit.yml](../.github/workflows/deps-audit.yml
 
 The suite uses Chromium with one worker. Its base URL defaults to `http://127.0.0.1:3000` and can be overridden with `PLAYWRIGHT_BASE_URL`. [playwright.config.ts](../end2end/playwright.config.ts) is the source for timeouts, retries, and reporting. When port 3000 is occupied, run the suite on another free port and point Playwright at it, for example (from the repository root): `LEPTOS_SITE_ADDR=127.0.0.1:3100 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3100 EXO_DATA_DIR=end2end/runtime-data cargo leptos end-to-end --split`.
 
+Avoid rebuilding into a site directory served by a running instance to prevent mixing artifacts from different builds. Isolate preview builds with `CARGO_TARGET_DIR` and `LEPTOS_SITE_ROOT` pointing to dedicated directories.
+
 ## Fixtures
 
 [prepare-fixtures.mjs](../end2end/prepare-fixtures.mjs) copies stable Parquet fixtures from `crates/exo-core/tests/fixtures` into ignored `end2end/runtime-data` and generates matching metadata TOML files. The server selects them with `EXO_DATA_DIR`. Fixture preparation does not require downloading NASA exports.

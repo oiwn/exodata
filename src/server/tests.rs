@@ -790,6 +790,9 @@ mod tests {
         assert!(xml.contains("<loc>https://example.com/stellarhosts</loc>"));
         assert!(xml.contains("<loc>https://example.com/exoplanets</loc>"));
         assert!(xml.contains("<loc>https://example.com/insights</loc>"));
+        assert!(xml.contains(
+            "<loc>https://example.com/insights/earth-like-planets</loc>"
+        ));
         assert!(xml.contains("<loc>https://example.com/learn</loc>"));
         assert!(xml.contains("<loc>https://example.com/learn/methods</loc>"));
         assert!(

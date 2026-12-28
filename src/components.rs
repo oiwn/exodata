@@ -1,6 +1,7 @@
 pub mod about;
 // pub mod buy_me_coffee;
 pub mod catalog_table;
+pub mod charts;
 pub mod column_selector;
 pub mod docs;
 pub mod exoplanet_detail;
@@ -17,3 +18,4 @@ pub mod news;
 pub mod overview;
 pub mod stellarhost_detail;
 pub mod stellarhosts_table;
+pub mod tabs;

@@ -6,6 +6,21 @@
 - Content-hashed release assets with immutable caching to prevent mixed JS, WASM and CSS versions.
 - `exodata dev arxiv` lists papers from the arXiv API for an inclusive date range.
 
+## 2026-12-28 — Visualize exoplanets around Sun-like stars from catalog queries
+
+- New Insight `/insights/earth-like-planets`: 19 confirmed rocky Earth-sized planets around Sun-like stars, with mass–radius, density–light and orbit–star charts and a sortable table.
+- Task `rois`; source: https://www.reddit.com/r/exoplanets/comments/1yppxkv/65_known_planets_orbit_a_sunlike_star_that_looks/
+
+## 2026-12-28 — Three retrospective news digests: Dec 10, Dec 3 and Nov 19
+
+- Three retrospective weekly digests (Nov 22, Dec 6, Dec 13) published alongside Dec 20, so `/news` launched with four.
+- Task `losf`; source: operator remark in v5ln, 2026-12-20
+
+## 2026-12-22 — Content-hashed JS, WASM and CSS names for every release
+
+- Release JS, WASM and CSS get content-hashed names cached as immutable; every other `/pkg` file is always revalidated, so browsers no longer mix two builds.
+- Task `467c`; source: #36, #87
+
 ## 2026-12-20 — Atom feed for news
 
 - Atom feed for news at `/news/feed.xml`, with an `RSS feed` button on the news pages.

@@ -66,6 +66,7 @@ The first routing/head-metadata batch is complete (historical task 0012). Select
 
 These remain exploratory and need a concrete use case before implementation:
 
+- [ ] Evaluate upgrading to utoipa 6 and utoipa-swagger-ui 10 to remove the current zip audit exceptions.
 - [ ] Dark/light themes, bookmarks, broader comparison tools, and offline/PWA support with client caching or service workers.
 - [ ] Virtual scrolling, image lazy loading, and prefetching where performance measurements justify them; route-based WASM splitting already exists.
 - [ ] Keyboard shortcuts, further screen-reader improvements, high-contrast presentation, and reduced-motion support.
