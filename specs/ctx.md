@@ -6,7 +6,7 @@ Deployment follow-up: `px65` (guided deploy and DEPLOY.md review), `htrx` (agent
 
 ## Current handoff
 
-- `rois` done 2026-12-28 (`/insights/earth-like-planets`, not yet deployed). Markdown companion deferred ([roadmap.md](roadmap.md#ai-native-catalog)).
+- **v0.5.2 is ready to commit and deploy:** `/insights/earth-like-planets` (`rois`), `/insights/gas-giant-moons` (`uvsy`) and the homepage `null` date fix (`eaw5`, task still a draft). Markdown companion deferred ([roadmap.md](roadmap.md#ai-native-catalog)).
 - When Alex asks for workers, prompt the existing Herdr panes through the repo orchestrator skill in this checkout. Use built-in subagents only if Alex explicitly requests them.
 
 ## Deployment status
@@ -27,7 +27,7 @@ Deployment follow-up: `px65` (guided deploy and DEPLOY.md review), `htrx` (agent
 
 ## Open decisions
 
-- **Homepage `null` date (`eaw5`):** small fix, not approved and not in v0.5.1.
+- **Homepage `null` date (`eaw5`):** the fix is in the v0.5.2 worktree and works on local data; the task still needs approval to close.
 - **Where to start (`gabv`):** the outline and video list in `tmp/where-to-start-proposal.md` await approval.
 - **About page (`6b7i`):** needs the contacts to show.
 - **Multi-language content:** `/learn/start` (`gabv`) ships English first. Still to figure out: how long-form content (learn pages, videos, news) gets `zh-CN` and `ja` versions, who translates it, and when those pages become indexable. See [localization.md](localization.md).

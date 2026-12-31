@@ -8,6 +8,7 @@ use super::earth_like_results::EarthLikeResultsTable;
 use crate::components::charts::scatter::{
     Axis, Band, Callout, ScatterChart, ScatterChartSpec, ScatterPoint,
 };
+use crate::components::social_meta::SocialMeta;
 use crate::components::tabs::{TabPanel, Tabs};
 use crate::metadata_helpers::{canonical_url, title_with_site};
 use crate::server::functions::earth_like_planets::{
@@ -195,6 +196,7 @@ fn chart_specs(planets: &[EarthLikePlanet]) -> [ScatterChartSpec; 3] {
             ),
             earth: (1.0, 1.0),
             earth_label: "Earth: 1 M⊕, 1 R⊕",
+            earth_name: "Earth",
             x_band: None,
             y_band: None,
             curve: Some((curve, "Earth-like composition")),
@@ -210,6 +212,7 @@ fn chart_specs(planets: &[EarthLikePlanet]) -> [ScatterChartSpec; 3] {
             points: points(|planet| planet.insolation, |planet| planet.density),
             earth: (1.0, 5.51),
             earth_label: "Earth: 1× flux, 5.51 g/cm³",
+            earth_name: "Earth",
             x_band: Some(Band {
                 from: 0.25,
                 to: 2.0,
@@ -246,6 +249,7 @@ fn chart_specs(planets: &[EarthLikePlanet]) -> [ScatterChartSpec; 3] {
             ),
             earth: (1.0, 5_772.0),
             earth_label: "Earth: 1 AU around a 5,772 K star",
+            earth_name: "Earth",
             x_band: Some(Band {
                 from: 0.39,
                 to: 1.5,
@@ -319,6 +323,11 @@ pub fn EarthLikePlanetsPage() -> impl IntoView {
     view! {
         <Title text=title_with_site(PAGE_TITLE)/>
         <Meta name="description" content=PAGE_DESCRIPTION/>
+        <SocialMeta
+            title=title_with_site(PAGE_TITLE)
+            description=PAGE_DESCRIPTION
+            path=EARTH_LIKE_PLANETS_PATH
+        />
         <Link rel="canonical" href=canonical_url(EARTH_LIKE_PLANETS_PATH)/>
         <StructuredData value=insight_dataset_schema(
             PAGE_TITLE,

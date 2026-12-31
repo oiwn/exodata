@@ -75,6 +75,8 @@ pub struct ScatterChartSpec {
     /// Earth's position on this chart.
     pub earth: (f64, f64),
     pub earth_label: &'static str,
+    /// Visible name of the reference point ("Earth", "Jupiter").
+    pub earth_name: &'static str,
     /// Vertical band (an x range).
     pub x_band: Option<Band>,
     /// Horizontal band (a y range).
@@ -93,6 +95,7 @@ pub fn ScatterChart(spec: ScatterChartSpec) -> impl IntoView {
         points,
         earth,
         earth_label,
+        earth_name,
         x_band,
         y_band,
         curve,
@@ -242,7 +245,7 @@ pub fn ScatterChart(spec: ScatterChartSpec) -> impl IntoView {
                     <circle cx=earth_x cy=earth_y r="6"></circle>
                     <circle class="scatter-chart__earth-dot" cx=earth_x cy=earth_y r="2"></circle>
                     <text class="scatter-chart__earth-label" x=earth_x - 10.0 y=earth_y - 10.0 text-anchor="end">
-                        "Earth"
+                        {earth_name}
                     </text>
                 </g>
             </svg>

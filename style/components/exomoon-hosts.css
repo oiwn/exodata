@@ -1,0 +1,243 @@
+/* Habitable exomoon insight. Reuses the earth-like panel and table styles. */
+
+.exomoon-page .earth-like-panel {
+  background: var(--color-surface-raised);
+}
+
+.exomoon-page .earth-like-stat,
+.exomoon-page .earth-like-disclosure,
+.exomoon-page .earth-like-filter,
+.exomoon-page .earth-like-sql,
+.exomoon-page .scatter-chart {
+  background: var(--color-surface);
+}
+
+.exomoon-sections {
+  @apply space-y-6;
+}
+
+.exomoon-intro {
+  @apply space-y-3;
+}
+
+.exomoon-text {
+  @apply max-w-3xl text-base leading-7;
+  color: var(--color-text-soft);
+}
+
+.exomoon-text strong {
+  color: var(--color-text);
+}
+
+.exomoon-note {
+  @apply mt-3 max-w-3xl text-sm leading-6;
+  color: var(--color-text-soft);
+}
+
+.exomoon-link {
+  color: var(--color-accent-soft);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.exomoon-link:hover {
+  color: var(--color-text);
+}
+
+.exomoon-link:focus-visible {
+  outline: 2px solid var(--color-accent-soft);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+.exomoon-estimates {
+  @apply grid max-w-3xl grid-cols-2 gap-3;
+}
+
+.exomoon-estimates .earth-like-stat dd {
+  @apply text-2xl;
+}
+
+.exomoon-hill {
+  @apply max-w-3xl rounded-2xl border p-4;
+  border-color: var(--color-border);
+  background: var(--color-surface);
+}
+
+.exomoon-hill svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.exomoon-hill__sphere {
+  fill: none;
+  stroke: var(--color-text-soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.exomoon-hill__stable {
+  fill: color-mix(in srgb, var(--color-positive) 20%, transparent);
+  stroke: var(--color-positive);
+  stroke-width: 1.5;
+}
+
+.exomoon-hill__orbit {
+  fill: none;
+  stroke: var(--color-text-soft);
+  stroke-width: 1;
+}
+
+.exomoon-hill__earth {
+  fill: var(--color-accent);
+}
+
+.exomoon-hill__moon {
+  fill: var(--color-text);
+}
+
+.exomoon-hill__leader {
+  stroke: var(--color-text-soft);
+  stroke-width: 1;
+}
+
+.exomoon-hill__label {
+  fill: var(--color-text);
+  font-size: 15px;
+}
+
+.exomoon-assumptions {
+  @apply max-w-3xl overflow-x-auto;
+}
+
+.exomoon-assumptions table {
+  @apply w-full text-left text-sm;
+  border-collapse: collapse;
+  color: var(--color-text);
+}
+
+.exomoon-assumptions th,
+.exomoon-assumptions td {
+  @apply border-b px-3 py-2;
+  border-color: var(--color-border);
+}
+
+.exomoon-assumptions tbody th {
+  @apply font-normal;
+  color: var(--color-text-soft);
+}
+
+.exomoon-assumptions td {
+  @apply font-mono tabular-nums;
+}
+
+.exomoon-method {
+  @apply max-w-3xl list-disc space-y-2 pl-5 text-base leading-7;
+  color: var(--color-text-soft);
+}
+
+.exomoon-filters {
+  @apply mb-4 flex flex-wrap gap-2;
+}
+
+.exomoon-filters .earth-like-filter[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface));
+  color: var(--color-text);
+}
+
+.exomoon-papers {
+  @apply rounded-xl border;
+  border-color: var(--color-border);
+  background: var(--color-surface);
+}
+
+.exomoon-papers summary {
+  @apply cursor-pointer px-4 py-3 text-base font-semibold;
+  color: var(--color-text);
+}
+
+.exomoon-papers summary:focus-visible {
+  outline: 2px solid var(--color-accent-soft);
+  outline-offset: -2px;
+  border-radius: 0.75rem;
+}
+
+.exomoon-papers[open] summary {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.exomoon-papers__list {
+  margin: 0;
+  padding: 0.5rem 1rem 1rem;
+  list-style: none;
+}
+
+.exomoon-paper-row {
+  @apply grid gap-1 border-b py-3;
+  border-color: color-mix(in srgb, var(--color-border) 70%, transparent);
+}
+
+.exomoon-paper-row:last-child {
+  border-bottom: 0;
+}
+
+.exomoon-paper-row__title {
+  @apply text-base font-medium leading-6 no-underline;
+  color: var(--color-text);
+}
+
+.exomoon-paper-row__title:hover {
+  color: var(--color-accent-soft);
+  text-decoration: underline;
+}
+
+.exomoon-paper-row__title:focus-visible {
+  outline: 2px solid var(--color-accent-soft);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+.exomoon-paper-row__meta {
+  @apply text-xs;
+  color: var(--color-accent-soft);
+}
+
+.exomoon-paper-row__summary {
+  @apply text-sm leading-6;
+  color: var(--color-text-soft);
+}
+
+@media (max-width: 639px) {
+  .exomoon-hill__label {
+    font-size: 19px;
+  }
+
+  .exomoon-page .scatter-chart__tick,
+  .exomoon-page .scatter-chart__earth-label,
+  .exomoon-page .scatter-chart__axis-label {
+    font-size: 17px;
+  }
+
+  .exomoon-page .insights-page__back-link,
+  .exomoon-page .earth-like-stat dt,
+  .exomoon-page .earth-like-stat__detail,
+  .exomoon-page .earth-like-filter,
+  .exomoon-page .earth-like-disclosure__text,
+  .exomoon-page .earth-like-disclosure summary,
+  .exomoon-page .exomoon-note,
+  .exomoon-page .exomoon-assumptions table,
+  .exomoon-page .exomoon-paper-row__meta,
+  .exomoon-page .exomoon-paper-row__summary,
+  .exomoon-page .catalog-table thead th,
+  .exomoon-page .catalog-table tbody td {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .exomoon-page .earth-like-stat dt {
+    letter-spacing: 0.02em;
+  }
+}

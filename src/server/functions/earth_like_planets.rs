@@ -2,40 +2,17 @@ use leptos::prelude::*;
 use leptos::server_fn::ServerFnError;
 use leptos::server_fn::codec::GetUrl;
 
+use super::catalog_cte::filled_planets_cte;
+
 #[cfg(feature = "ssr")]
 use crate::server::{data::sql::execute_catalog_sql, handlers::ApiState};
 
-/// One row per planet: the archive-default value of each field, filled from
-/// the mean of the planet's other solutions when the default row lacks it.
-/// A missing orbit is derived from the period and stellar mass (Kepler's
-/// third law), matching how the composite table fills gaps.
-macro_rules! filled_planets_cte {
-    () => {
-        "WITH filled AS (
-  SELECT pl_name AS name, MAX(hostname) AS hostname,
-    MAX(CASE WHEN default_flag = 1 THEN st_teff END) AS default_temperature,
-    MAX(CASE WHEN default_flag = 1 THEN st_rad END) AS default_stellar_radius,
-    MAX(CASE WHEN default_flag = 1 THEN pl_orbsmax END) AS default_orbit,
-    COALESCE(MAX(CASE WHEN default_flag = 1 THEN st_teff END), AVG(st_teff)) AS temperature,
-    COALESCE(MAX(CASE WHEN default_flag = 1 THEN st_rad END), AVG(st_rad)) AS stellar_radius,
-    COALESCE(
-      MAX(CASE WHEN default_flag = 1 THEN pl_orbsmax END),
-      AVG(pl_orbsmax),
-      POWER(
-        COALESCE(MAX(CASE WHEN default_flag = 1 THEN st_mass END), AVG(st_mass))
-          * POWER(COALESCE(MAX(CASE WHEN default_flag = 1 THEN pl_orbper END), AVG(pl_orbper)) / 365.25, 2),
-        1.0 / 3)) AS orbital_separation,
-    COALESCE(
-      MAX(CASE WHEN default_flag = 1 AND pl_rade > 0 THEN pl_rade END),
-      AVG(CASE WHEN pl_rade > 0 THEN pl_rade END)) AS planet_radius,
-    MAX(CASE WHEN default_flag = 1 AND pl_rade > 0 THEN pl_rade END) AS default_planet_radius,
-    COALESCE(
-      MAX(CASE WHEN default_flag = 1 AND pl_bmassprov = 'Mass' AND pl_bmasselim = 0 AND pl_bmasse > 0 THEN pl_bmasse END),
-      AVG(CASE WHEN pl_bmassprov = 'Mass' AND pl_bmasselim = 0 AND pl_bmasse > 0 THEN pl_bmasse END)) AS planet_mass,
-    MAX(NULLIF(rowupdate, 'null')) AS rowupdate
-  FROM exoplanets
-  GROUP BY pl_name
-),
+/// Rocky Earth-sized planets around Sun-like stars. Mass must be a real
+/// measurement (`pl_bmassprov = 'Mass'`, not an upper limit); density is
+/// derived from mass and radius (Earth = 5.51 g/cm³).
+pub const PLANETS_QUERY: &str = concat!(
+    filled_planets_cte!(),
+    ",
 measured AS (
   SELECT *,
     POWER(stellar_radius, 2) * POWER(temperature / 5772, 4)
@@ -47,16 +24,7 @@ measured AS (
     AND orbital_separation > 0
     AND planet_radius > 0
 )
-"
-    };
-}
-
-/// Rocky Earth-sized planets around Sun-like stars. Mass must be a real
-/// measurement (`pl_bmassprov = 'Mass'`, not an upper limit); density is
-/// derived from mass and radius (Earth = 5.51 g/cm³).
-pub const PLANETS_QUERY: &str = concat!(
-    filled_planets_cte!(),
-    "SELECT name, hostname, ROUND(temperature, 0) AS temperature,
+SELECT name, hostname, ROUND(temperature, 0) AS temperature,
        ROUND(stellar_radius, 3) AS stellar_radius,
        ROUND(orbital_separation, 4) AS orbital_separation,
        ROUND(insolation, 1) AS insolation,
@@ -75,7 +43,8 @@ ORDER BY insolation, name"
 #[cfg(feature = "ssr")]
 const COUNTS_QUERY: &str = concat!(
     filled_planets_cte!(),
-    "SELECT COUNT(*) AS all,
+    "
+SELECT COUNT(*) AS all,
        COUNT(CASE WHEN temperature BETWEEN 5300 AND 6300 THEN 1 END) AS sunlike,
        COUNT(CASE WHEN temperature BETWEEN 5300 AND 6300 AND stellar_radius > 0
                    AND orbital_separation > 0 AND planet_radius > 0
@@ -202,6 +171,9 @@ mod tests {
             "pl_bmasse" => &[2.0, 1.0, 1.0, 1.0, 10.0, 1.0, 1.0],
             "pl_bmassprov" => &["Mass", "Mass", "Mass", "Msini", "Mass", "Mass", "Mass"],
             "pl_bmasselim" => &[0i64, 0, 1, 0, 0, 0, 0],
+            "pl_orbeccen" => &[Some(0.0), Some(0.0), Some(0.0), Some(0.0), Some(0.0), Some(0.0), Some(0.0)],
+            "tran_flag" => &[1i64; 7],
+            "sy_dist" => &[Some(10.0), Some(10.0), Some(10.0), Some(10.0), Some(10.0), Some(10.0), Some(10.0)],
             "rowupdate" => &["2026-01-01"; 7],
         }
         .unwrap();

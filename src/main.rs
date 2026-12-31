@@ -344,6 +344,9 @@ fn catalog_update_activity(
     let mut data_updated: Option<String> = None;
 
     for idx in 0..names.len().min(updates.len()) {
+        if updates.get(idx).is_ok_and(|v| v.is_null()) {
+            continue;
+        }
         let Ok(update) = updates.str_value(idx) else {
             continue;
         };
@@ -380,4 +383,22 @@ fn catalog_update_activity(
     recent_planets.truncate(20);
 
     (data_updated, recent_planets)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::catalog_update_activity;
+    use polars::prelude::*;
+
+    #[test]
+    fn null_rowupdate_is_not_latest_date() {
+        let df = df!(
+            "pl_name" => ["a b", "c d"],
+            "rowupdate" => [Some("2026-12-17"), None::<&str>],
+        )
+        .unwrap();
+        let (latest, recent) = catalog_update_activity(&df);
+        assert_eq!(latest.as_deref(), Some("2026-12-17"));
+        assert!(recent.iter().all(|(_, date)| date != "null"));
+    }
 }

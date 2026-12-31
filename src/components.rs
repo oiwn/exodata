@@ -16,6 +16,7 @@ pub mod loading_overlay;
 pub mod navbar;
 pub mod news;
 pub mod overview;
+pub mod social_meta;
 pub mod stellarhost_detail;
 pub mod stellarhosts_table;
 pub mod tabs;

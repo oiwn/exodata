@@ -1408,7 +1408,7 @@ dependencies = [
 
 [[package]]
 name = "exodata-web"
-version = "0.5.1"
+version = "0.5.2"
 dependencies = [
  "axum",
  "console_error_panic_hook",

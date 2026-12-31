@@ -1,10 +1,21 @@
 # Changelog
 
+## v0.5.2
+
+- New Insight `/insights/gas-giant-moons`: could a gas giant have a habitable moon?
+- New Insight `/insights/earth-like-planets`: rocky Earth-sized planets around Sun-like stars.
+- The homepage no longer shows `null` as the latest update date.
+
 ## v0.5.1
 
 - News pages, four weekly catalog digests and an Atom feed.
 - Content-hashed release assets with immutable caching to prevent mixed JS, WASM and CSS versions.
 - `exodata dev arxiv` lists papers from the arXiv API for an inclusive date range.
+
+## 2026-12-31 — Insight: potential exomoon hosts in the habitable zone
+
+- New Insight `/insights/gas-giant-moons`: could a gas giant have a habitable moon? Four questions leave 7 (pessimistic) to 23 (optimistic) known planets, with a speculative estimate for the Galaxy.
+- Task `uvsy`; source: operator discussion 2026-12-28
 
 ## 2026-12-28 — Visualize exoplanets around Sun-like stars from catalog queries
 

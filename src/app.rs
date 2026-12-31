@@ -5,7 +5,9 @@ use crate::components::{
     exoplanets_table::ExoplanetsTableLazy,
     footer::VersionFooter,
     google_analytics::GoogleAnalytics,
-    insights::{EarthLikePlanetsLazy, InsightDetailLazy, InsightsLazy},
+    insights::{
+        EarthLikePlanetsLazy, ExomoonHostsLazy, InsightDetailLazy, InsightsLazy,
+    },
     learn::{
         LearnGlossaryLazy, LearnMethodLazy, LearnMethodsLazy, LearnOverviewLazy,
         LearnStarLazy, LearnStarsLazy, LearnWorldsLazy,
@@ -109,6 +111,7 @@ pub fn App() -> impl IntoView {
                 <Route path=path!("/exoplanets/:pl_name") view={Lazy::<ExoplanetDetailLazy>::new()} ssr=SsrMode::Async/>
                 <Route path=StaticSegment("insights") view={Lazy::<InsightsLazy>::new()} ssr=SsrMode::Async/>
                 <Route path=path!("/insights/earth-like-planets") view={Lazy::<EarthLikePlanetsLazy>::new()} ssr=SsrMode::Async/>
+                <Route path=path!("/insights/gas-giant-moons") view={Lazy::<ExomoonHostsLazy>::new()} ssr=SsrMode::Async/>
                 <Route path=path!("/insights/:slug") view={Lazy::<InsightDetailLazy>::new()} ssr=SsrMode::Async/>
                 <Route path=StaticSegment("docs") view={Lazy::<DocsLazy>::new()} ssr=SsrMode::Async/>
                 <Route path=path!("/docs/:slug") view={Lazy::<DocsLazy>::new()} ssr=SsrMode::Async/>

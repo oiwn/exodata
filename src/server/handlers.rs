@@ -864,6 +864,10 @@ fn build_static_urls(site_url: &str) -> Vec<String> {
             "{site_url}{}",
             crate::components::insights::EARTH_LIKE_PLANETS_PATH
         ),
+        format!(
+            "{site_url}{}",
+            crate::components::insights::EXOMOON_HOSTS_PATH
+        ),
     ];
     urls.extend(
         exo_core::insights::INSIGHTS
