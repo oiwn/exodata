@@ -343,6 +343,14 @@ html {
   }
 }
 
+/* Insight detail pages sit on long translucent panels; freeze the backdrop
+   there so moving grain cannot shimmer through chart cards. */
+html:has(.earth-like-panel) .backdrop__grid,
+html:has(.earth-like-panel) .backdrop__voronoi,
+html:has(.earth-like-panel) .backdrop__grain {
+  animation: none;
+}
+
 @keyframes grid-drift {
   to { background-position: 40px 40px; }
 }

@@ -48,6 +48,37 @@ pub fn collection_page_schema(
     })
 }
 
+pub fn insight_dataset_schema(
+    name: &str,
+    description: &str,
+    path: &str,
+    source: &str,
+) -> Value {
+    let url = absolute_url(path);
+    json!({
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        "name": name,
+        "description": description,
+        "url": url,
+        "inLanguage": "en",
+        "mainEntity": {
+            "@type": "Dataset",
+            "@id": format!("{url}#dataset"),
+            "name": name,
+            "description": description,
+            "url": url,
+            "isAccessibleForFree": true,
+            "isBasedOn": source,
+            "includedInDataCatalog": {
+                "@type": "DataCatalog",
+                "name": SITE_NAME,
+                "url": format!("{SITE_URL}/")
+            }
+        }
+    })
+}
+
 pub fn stellarhost_dataset_schema(host: &StellarHostDetail) -> Value {
     let mut keywords = vec!["stellar host".to_string(), "host star".to_string()];
 

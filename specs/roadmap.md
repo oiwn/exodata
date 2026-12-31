@@ -2,6 +2,11 @@
 
 Committed follow-up work. Selected work is tracked in [ctx.md](ctx.md); uncommitted possibilities, including remaining SEO scope, live in [ideas.md](ideas.md).
 
+## AI-native catalog
+
+- [ ] Make the same catalog research usable by people and agents. Give each published Insight a canonical human-readable page, a reproducible query, source and measurement provenance, and structured metadata describing its result set.
+- [ ] Define agent-facing Insight discovery and retrieval. Reuse the existing REST and MCP catalog surfaces for structured rows. Evaluate a Markdown representation for methodology, citations, query, and result summary that links back to the canonical HTML page.
+
 ## Prose Follow-up After Benchmark Acceptance
 
 - [ ] B3: rig-core providers using variant labels: profile table, keys in `.env`, smaller-model comparisons, and manual promotion.

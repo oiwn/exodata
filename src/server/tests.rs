@@ -790,6 +790,14 @@ mod tests {
         assert!(xml.contains("<loc>https://example.com/stellarhosts</loc>"));
         assert!(xml.contains("<loc>https://example.com/exoplanets</loc>"));
         assert!(xml.contains("<loc>https://example.com/insights</loc>"));
+        assert!(xml.contains(
+            "<loc>https://example.com/insights/earth-like-planets</loc>"
+        ));
+        assert!(
+            xml.contains(
+                "<loc>https://example.com/insights/gas-giant-moons</loc>"
+            )
+        );
         assert!(xml.contains("<loc>https://example.com/learn</loc>"));
         assert!(xml.contains("<loc>https://example.com/learn/methods</loc>"));
         assert!(
@@ -2060,6 +2068,93 @@ mod tests {
         assert!(html.contains("href=\"/learn/stars/a\""), "html: {html}");
         assert!(html.contains("href=\"/learn/stars/m\""), "html: {html}");
         assert!(html.contains("star-swatch"), "html: {html}");
+    }
+
+    fn render_insight_page(uri: &str, state: ApiState) -> String {
+        use crate::components::insights::{
+            EarthLikePlanetsPage, ExomoonHostsPage,
+        };
+        use crate::i18n::I18nContextProvider;
+        use leptos::prelude::*;
+        use leptos_router::SsrMode;
+        use leptos_router::components::{Route, Router, Routes};
+        use leptos_router::path;
+
+        let uri = uri.to_string();
+        std::thread::Builder::new()
+            .stack_size(16 * 1024 * 1024)
+            .spawn(move || {
+                let runtime = tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()
+                    .expect("test runtime");
+                runtime.block_on(async move {
+                    tokio::task::LocalSet::new()
+                        .run_until(async move {
+                            init_ssr_executor();
+                            let state_for_context = state.clone();
+                            let handler =
+                                leptos_axum::render_app_async_with_context(
+                                    move || {
+                                        provide_context(
+                                            state_for_context.clone(),
+                                        );
+                                    },
+                                    move || {
+                                        view! {
+                                            <html>
+                                                <head></head>
+                                                <body>
+                                                    <I18nContextProvider enable_cookie=false>
+                                                        <Router>
+                                                            <TestLocaleSync/>
+                                                            <Routes fallback=|| ()>
+                                                                <Route path=path!("/insights/earth-like-planets") view=|| view! { <EarthLikePlanetsPage/> } ssr=SsrMode::Async/>
+                                                                <Route path=path!("/insights/gas-giant-moons") view=|| view! { <ExomoonHostsPage/> } ssr=SsrMode::Async/>
+                                                            </Routes>
+                                                        </Router>
+                                                    </I18nContextProvider>
+                                                </body>
+                                            </html>
+                                        }
+                                    },
+                                );
+                            let response = handler(
+                                Request::builder()
+                                    .uri(uri)
+                                    .body(Body::empty())
+                                    .unwrap(),
+                            )
+                            .await;
+                            let body = axum::body::to_bytes(
+                                response.into_body(),
+                                usize::MAX,
+                            )
+                            .await
+                            .unwrap();
+                            String::from_utf8(body.to_vec()).unwrap()
+                        })
+                        .await
+                })
+            })
+            .expect("render thread")
+            .join()
+            .expect("render thread panicked")
+    }
+
+    #[test]
+    fn insight_pages_emit_social_meta() {
+        let state = create_test_state();
+        for path in ["/insights/gas-giant-moons", "/insights/earth-like-planets"]
+        {
+            let html = render_insight_page(path, state.clone());
+            assert!(
+                html.contains(&format!(
+                    "<meta property=\"og:url\" content=\"https://exodata.space{path}\""
+                )),
+                "missing og:url for {path}: {html}"
+            );
+        }
     }
 
     #[test]

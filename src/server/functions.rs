@@ -13,7 +13,10 @@ use crate::server::handlers::ApiState;
 #[cfg(feature = "ssr")]
 use polars::prelude::{AnyValue, Column, DataFrame};
 
+pub(crate) mod catalog_cte;
 pub mod details;
+pub mod earth_like_planets;
+pub mod exomoon_hosts;
 pub mod insights;
 pub mod news;
 pub mod tables;

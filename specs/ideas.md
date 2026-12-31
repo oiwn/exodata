@@ -15,7 +15,6 @@ Uncommitted possibilities and remaining gaps. Current behavior belongs in techni
 - [ ] Extend row-to-JSON dtype support where required: unsupported types currently become null. Evaluate conversion efficiency with representative data.
 - [ ] Align startup prewarm query columns with the explicit first-page UI fetch if measurements confirm redundant cache misses (#27).
 
-^^^ add the idea. for some exoplanets/stellarhosts - user seeeded prose. I.e. user defined hints what to write about the subject.
 
 ## Routing and Documentation
 
@@ -59,6 +58,7 @@ The first routing/head-metadata batch is complete (historical task 0012). Select
 
 - [ ] Consider source diffs or download versioning only as a separate feature. They are excluded from the current description-generation task and data workflow.
 - [ ] Consider additional VOTable FIELD attributes (such as UCD, ID, arraysize) or metadata-completeness validation when a consumer requires them.
+- [ ] **Operator-seeded prose:** for selected exoplanets and stellar hosts, operator-written hints that steer what generated prose covers.
 - [ ] Consider static result snapshots for fixed insight rankings if repeated query execution becomes unnecessary.
 - [ ] Evaluate new insights: recent planets; hottest/coldest planets; coolest, largest/smallest, or most massive hosts; hosts with the largest planet; compact systems; equal planet sizes; hottest planets around cool hosts; nearby multi-planet systems; densest/least-dense planets; and oldest hosts or hosts with planets. Check the current registry before specifying a new ranking; existing smallest/largest planets, nearest/hottest hosts, crowded/binary systems, equal star-planet pairs, and radius ratios are implemented.
 
@@ -66,6 +66,7 @@ The first routing/head-metadata batch is complete (historical task 0012). Select
 
 These remain exploratory and need a concrete use case before implementation:
 
+- [ ] Evaluate upgrading to utoipa 6 and utoipa-swagger-ui 10 to remove the current zip audit exceptions.
 - [ ] Dark/light themes, bookmarks, broader comparison tools, and offline/PWA support with client caching or service workers.
 - [ ] Virtual scrolling, image lazy loading, and prefetching where performance measurements justify them; route-based WASM splitting already exists.
 - [ ] Keyboard shortcuts, further screen-reader improvements, high-contrast presentation, and reduced-motion support.

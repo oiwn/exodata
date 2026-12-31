@@ -55,6 +55,20 @@ pub fn InsightsPage() -> impl IntoView {
                 </section>
 
                 <section class="insights-section">
+                    <A href=super::EARTH_LIKE_PLANETS_PATH attr:class="insight-card insight-card--live">
+                        <h2 class="insight-card__title">"Earth-like planets around Sun-like stars"</h2>
+                        <p class="insight-card__body">"Explore how planet sizes are distributed around stars similar to the Sun."</p>
+                    </A>
+                </section>
+
+                <section class="insights-section">
+                    <A href=super::EXOMOON_HOSTS_PATH attr:class="insight-card insight-card--live">
+                        <h2 class="insight-card__title">"Could a gas giant have a habitable moon?"</h2>
+                        <p class="insight-card__body">"Four questions, the known giant planets that pass them, and an estimate for the whole Galaxy."</p>
+                    </A>
+                </section>
+
+                <section class="insights-section">
                     <div class="insights-section__header">
                         <div>
                             <p class="insights-section__eyebrow">"Browse"</p>
